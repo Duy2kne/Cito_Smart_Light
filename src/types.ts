@@ -62,12 +62,33 @@ export interface WifiStatus {
   savedSsid?: string;
   connected: number; // 1 khi đã kết nối Wi-Fi, 0 khi chưa
   ip?: string;
-  /** connecting | sta | reconnecting | retry | ap | off (firmware mới) */
-  mode?: 'connecting' | 'sta' | 'reconnecting' | 'retry' | 'ap' | 'off';
+  /**
+   * none: chưa cài Wi-Fi | connecting: đang vào mạng | sta: đã vào mạng
+   * reconnecting: vừa mất sóng, đang tự nối lại | wait: chưa vào được, chờ thử lại
+   * retry: đang thử lại
+   */
+  mode?: 'none' | 'connecting' | 'sta' | 'reconnecting' | 'retry' | 'wait';
   rssi?: number;
-  /** giây nữa đèn sẽ tự thử lại mạng nhà (khi đang phát AP dự phòng) */
+  /** giây nữa đèn sẽ tự thử lại mạng nhà (khi mode = wait) */
   retryIn?: number;
+  /** Phiên bản firmware đèn đang chạy, ví dụ "1.1.0" */
+  fw?: string;
+  /** Chế độ nạp nhanh cho kỹ thuật viên (đèn phát Wi-Fi riêng + trang 192.168.4.1) */
+  ota?: OtaPortalStatus;
   networks?: RawWifiNetwork[];
+}
+
+export interface OtaPortalStatus {
+  on: number; // 1 = đang phát mạng nạp
+  ssid?: string;
+  pass?: string;
+  ip?: string;
+  left?: number; // giây còn lại trước khi tự đóng
+  clients?: number; // số máy đang vào mạng nạp
+  st: number; // 0 chờ | 1 đang nhận tệp | 2 nạp xong | 3 lỗi
+  pct: number;
+  err?: string;
+  key: number; // 1 = cần mã kỹ thuật viên
 }
 
 // ==========================================
