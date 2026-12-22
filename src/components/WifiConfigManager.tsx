@@ -41,11 +41,12 @@ export function WifiConfigManager({
   const savedSsid = wifiStatus?.savedSsid;
   const networks: RawWifiNetwork[] = wifiStatus?.networks || [];
   const wifiMode = wifiStatus?.mode;
+  const wifiRssi = wifiStatus?.rssi;
   const isWifiConnecting =
     !isWifiConnected &&
     !!savedSsid &&
     (wifiMode === 'connecting' || wifiMode === 'retry' || wifiMode === 'reconnecting');
-  const isWifiFailed = !isWifiConnected && !!savedSsid && wifiMode === 'ap';
+  const isWifiFailed = !isWifiConnected && !!savedSsid && wifiMode === 'wait';
 
   const handleSelectNetwork = (netSsid: string) => {
     setSsid(netSsid);
@@ -140,11 +141,22 @@ export function WifiConfigManager({
               Đèn đã kết nối Wi-Fi <strong>{savedSsid || 'gia đình'}</strong> &bull; Sẵn sàng đồng bộ giờ NTP tự động qua Internet
             </span>
           </div>
-          {currentIp && currentIp !== '0.0.0.0' && (
-            <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-              IP: {currentIp}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {wifiRssi !== undefined && (
+              <span
+                className="font-mono text-xs flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-lg border border-emerald-500/20"
+                title="Cường độ sóng router mà đèn nhận được"
+              >
+                {getSignalIcon(wifiRssi)}
+                {wifiRssi} dBm · {getSignalText(wifiRssi)}
+              </span>
+            )}
+            {currentIp && currentIp !== '0.0.0.0' && (
+              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                IP: {currentIp}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
