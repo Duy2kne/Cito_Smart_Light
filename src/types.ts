@@ -62,6 +62,11 @@ export interface WifiStatus {
   savedSsid?: string;
   connected: number; // 1 khi đã kết nối Wi-Fi, 0 khi chưa
   ip?: string;
+  /** connecting | sta | reconnecting | retry | ap | off (firmware mới) */
+  mode?: 'connecting' | 'sta' | 'reconnecting' | 'retry' | 'ap' | 'off';
+  rssi?: number;
+  /** giây nữa đèn sẽ tự thử lại mạng nhà (khi đang phát AP dự phòng) */
+  retryIn?: number;
   networks?: RawWifiNetwork[];
 }
 
