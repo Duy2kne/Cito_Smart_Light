@@ -1228,6 +1228,23 @@ export class BleService {
     }, 2000);
   }
 
+  /** Mở / đóng chế độ nạp nhanh (đèn phát Wi-Fi riêng + trang http://192.168.4.1) */
+  public async setFirmwarePortal(open: boolean, key: string = ''): Promise<void> {
+    const cmd = open ? `otaap=1&key=${encodeURIComponent(key)}` : 'otaap=0';
+    if (this.isMockMode) {
+      this.log('tx', `[Mô phỏng WIFI]: ${open ? 'otaap=1&key=***' : cmd}`);
+      return;
+    }
+    if (!this.wifiCharacteristic) {
+      this.log('error', 'Kênh WIFI chưa được kết nối.');
+      return;
+    }
+    await this.queueWrite(this.wifiCharacteristic, cmd);
+    this.log('info', open ? 'Đã yêu cầu đèn mở chế độ nạp firmware...' : 'Đã yêu cầu đèn đóng chế độ nạp.');
+    // Đèn tự NOTIFY khi mở xong; đọc thêm 1 lần phòng khi lỡ gói notify
+    setTimeout(() => this.readWifiStatus(), 1500);
+  }
+
   public async connectWifi(ssid: string, pass: string): Promise<void> {
     const cmd = `ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}`;
 
@@ -1255,16 +1272,17 @@ export class BleService {
     // Gửi bản đã mã hoá (cmd): mật khẩu có ký tự & = % ... không bị cắt cụt.
     await this.queueWrite(this.wifiCharacteristic, cmd);
 
-    // Thiết bị sẽ khởi động lại để kết nối Wi-Fi -> BLE sẽ ngắt kết nối tạm thời
-    this.onConnectionCallback?.(
-      'reconnecting',
-      'Đèn đang khởi động lại để gia nhập mạng Wi-Fi. Đang chờ kết nối lại...'
-    );
-
-    // Tự động thử kết nối lại sau 4 giây
-    setTimeout(() => {
-      this.connect();
-    }, 4000);
+    // Firmware mới nối lại Wi-Fi ngay, KHÔNG khởi động lại -> BLE giữ nguyên.
+    // Đèn tự NOTIFY khi trạng thái đổi; thăm dò thêm phòng khi lỡ gói notify.
+    this.log('info', 'Đèn đang kết nối vào mạng Wi-Fi mới...');
+    if (this.wifiPollTimer) {
+      clearInterval(this.wifiPollTimer);
+      this.wifiPollTimer = null;
+    }
+    setTimeout(async () => {
+      const st = await this.readWifiStatus();
+      this.watchWifiUntilSettled(st);
+    }, 1500);
   }
 
   public setLastKnownState(state: LedState) {
