@@ -40,6 +40,12 @@ export function WifiConfigManager({
   const currentIp = wifiStatus?.ip;
   const savedSsid = wifiStatus?.savedSsid;
   const networks: RawWifiNetwork[] = wifiStatus?.networks || [];
+  const wifiMode = wifiStatus?.mode;
+  const isWifiConnecting =
+    !isWifiConnected &&
+    !!savedSsid &&
+    (wifiMode === 'connecting' || wifiMode === 'retry' || wifiMode === 'reconnecting');
+  const isWifiFailed = !isWifiConnected && !!savedSsid && wifiMode === 'ap';
 
   const handleSelectNetwork = (netSsid: string) => {
     setSsid(netSsid);
@@ -77,6 +83,11 @@ export function WifiConfigManager({
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-semibold">
                 <CheckCircle2 className="w-3 h-3" />
                 ĐÃ VÀO MẠNG
+              </span>
+            ) : isWifiConnecting ? (
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1 font-semibold">
+                <RefreshCw className="w-3 h-3 animate-spin" />
+                ĐANG KẾT NỐI
               </span>
             ) : (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 border border-zinc-200/80 dark:border-white/[0.08]">
@@ -134,6 +145,25 @@ export function WifiConfigManager({
               IP: {currentIp}
             </span>
           )}
+        </div>
+      )}
+
+      {isWifiConnecting && (
+        <div className="p-3.5 sm:p-4 rounded-xl backdrop-blur-md bg-amber-500/10 border border-amber-500/25 flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-300">
+          <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+          <span>
+            Đèn đang kết nối vào mạng <strong>{savedSsid}</strong>... trạng thái sẽ tự cập nhật khi xong.
+          </span>
+        </div>
+      )}
+
+      {isWifiFailed && (
+        <div className="p-3.5 sm:p-4 rounded-xl backdrop-blur-md bg-rose-500/10 border border-rose-500/25 flex items-center gap-2.5 text-xs text-rose-800 dark:text-rose-300">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>
+            Đã lưu mạng <strong>{savedSsid}</strong> nhưng đèn chưa vào được (sai mật khẩu, router 5GHz hoặc sóng yếu).
+            {wifiStatus?.retryIn ? ` Đèn sẽ tự thử lại sau khoảng ${wifiStatus.retryIn} giây.` : ' Đèn sẽ tự thử lại định kỳ.'}
+          </span>
         </div>
       )}
 
