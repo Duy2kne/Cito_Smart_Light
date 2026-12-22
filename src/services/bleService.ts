@@ -271,8 +271,20 @@ export class BleService {
       try {
         this.wifiCharacteristic = await service.getCharacteristic(CITO_WIFI_CHAR_UUID);
         this.log('info', 'Đã sẵn sàng kênh Quản lý Wi-Fi (WIFI).');
-        // Đọc trạng thái Wi-Fi ban đầu
-        this.readWifiStatus();
+        // Nhận NOTIFY khi đèn vào được mạng / mất mạng / lùi về AP.
+        // Lúc vừa khởi động đèn còn đang kết nối router vài giây - chỉ đọc 1 lần
+        // ngay lúc này sẽ luôn ra "chưa kết nối".
+        try {
+          await this.wifiCharacteristic.startNotifications();
+          this.wifiCharacteristic.addEventListener(
+            'characteristicvaluechanged',
+            this.handleWifiNotification
+          );
+        } catch {
+          // firmware cũ không có NOTIFY ở kênh WIFI -> dựa vào thăm dò bên dưới
+        }
+        // Đọc trạng thái Wi-Fi ban đầu, đang kết nối thì thăm dò tiếp tới khi xong
+        this.readWifiStatus().then((st) => this.watchWifiUntilSettled(st));
       } catch (e: any) {
         this.log('info', `Kênh WIFI không khả dụng: ${e.message}`);
       }
@@ -342,6 +354,18 @@ export class BleService {
           this.notifyCharacteristic.removeEventListener(
             'characteristicvaluechanged',
             this.handleNotification
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      if (this.wifiCharacteristic) {
+        try {
+          await this.wifiCharacteristic.stopNotifications();
+          this.wifiCharacteristic.removeEventListener(
+            'characteristicvaluechanged',
+            this.handleWifiNotification
           );
         } catch {
           // ignore
@@ -1169,6 +1193,41 @@ export class BleService {
     }
   }
 
+  private handleWifiNotification = (event: Event) => {
+    const ch = event.target as BluetoothRemoteGATTCharacteristic;
+    if (!ch.value) return;
+    const text = new TextDecoder('utf-8').decode(ch.value);
+    try {
+      const status: WifiStatus = JSON.parse(text);
+      this.log('rx', `RX Wi-Fi (notify): ${text}`);
+      this.onWifiCallback?.(status);
+    } catch {
+      // gói notify bị cắt (MTU nhỏ) -> đọc lại đầy đủ
+      this.readWifiStatus();
+    }
+  };
+
+  /** Đèn còn đang vào mạng -> đọc lại mỗi 2 giây (tối đa ~45 giây) tới khi có kết quả. */
+  private watchWifiUntilSettled(status: WifiStatus | null) {
+    const pending = (st: WifiStatus | null) =>
+      !!st &&
+      st.connected !== 1 &&
+      !!st.savedSsid &&
+      (st.mode === undefined || st.mode === 'connecting' || st.mode === 'retry' || st.mode === 'reconnecting');
+    if (!pending(status) || this.wifiPollTimer) return;
+    let attempts = 0;
+    this.wifiPollTimer = window.setInterval(async () => {
+      attempts++;
+      const st = await this.readWifiStatus();
+      if (!pending(st) || attempts > 22) {
+        if (this.wifiPollTimer) {
+          clearInterval(this.wifiPollTimer);
+          this.wifiPollTimer = null;
+        }
+      }
+    }, 2000);
+  }
+
   public async connectWifi(ssid: string, pass: string): Promise<void> {
     const cmd = `ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}`;
 
@@ -1193,7 +1252,8 @@ export class BleService {
     }
 
     this.log('info', `Đang lưu cấu hình Wi-Fi "${ssid}" vào đèn...`);
-    await this.queueWrite(this.wifiCharacteristic, `ssid=${ssid}&pass=${pass}`);
+    // Gửi bản đã mã hoá (cmd): mật khẩu có ký tự & = % ... không bị cắt cụt.
+    await this.queueWrite(this.wifiCharacteristic, cmd);
 
     // Thiết bị sẽ khởi động lại để kết nối Wi-Fi -> BLE sẽ ngắt kết nối tạm thời
     this.onConnectionCallback?.(
