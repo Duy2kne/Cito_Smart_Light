@@ -22,6 +22,7 @@ import { FixtureVisualizer } from './components/FixtureVisualizer';
 import { ChannelSliders } from './components/ChannelSliders';
 import { ScheduleManager } from './components/ScheduleManager';
 import { WifiConfigManager } from './components/WifiConfigManager';
+import { FirmwarePortalPanel } from './components/FirmwarePortalPanel';
 import { TelemetryGauges } from './components/TelemetryGauges';
 import { LiveConsole } from './components/LiveConsole';
 import { IosGuideModal } from './components/IosGuideModal';
@@ -395,6 +396,17 @@ export default function App() {
           onScanWifi={handleScanWifi}
           onConnectWifi={handleConnectWifi}
           onRefreshWifiStatus={handleRefreshWifiStatus}
+        />
+
+        {/* Nạp firmware nhanh qua Wi-Fi riêng của đèn - dành cho kỹ thuật viên */}
+        <FirmwarePortalPanel
+          wifiStatus={wifiStatus}
+          isConnected={isConnected}
+          onOpen={(key) => {
+            triggerHaptic();
+            bleService.setFirmwarePortal(true, key);
+          }}
+          onClose={() => bleService.setFirmwarePortal(false)}
         />
 
         {/* Cửa Sổ Dòng Lệnh Giao Thức BLE & Kiểm Tra Gói Tin */}
