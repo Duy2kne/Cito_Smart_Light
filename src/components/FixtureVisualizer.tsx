@@ -79,14 +79,14 @@ export function FixtureVisualizer({
       </div>
 
       {/* KHUNG MÔ PHỎNG ĐÈN TREO */}
-      <div className="relative rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800/80 shadow-inner flex flex-col items-center min-h-[280px] select-none">
+      <div className="relative rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800/80 shadow-inner flex flex-col items-center min-h-[190px] select-none">
         {/* Nền đêm */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_var(--tw-gradient-stops))] from-zinc-900/70 via-zinc-950 to-black pointer-events-none" />
 
         {/* Quầng sáng tỏa quanh đèn */}
         {isLampOn && (
           <div
-            className="absolute left-1/2 top-[120px] -translate-x-1/2 w-72 h-48 rounded-full blur-3xl pointer-events-none transition-all duration-500"
+            className="absolute left-1/2 top-[60px] -translate-x-1/2 w-56 h-32 rounded-full blur-3xl pointer-events-none transition-all duration-500"
             style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.45 }}
           />
         )}
@@ -94,33 +94,33 @@ export function FixtureVisualizer({
         <div className="relative z-10 flex flex-col items-center w-full">
           {/* 1 DÂY CÁP TREO THẲNG */}
           <div
-            className="w-[2px] h-14"
+            className="w-[1.5px] h-8"
             style={{ background: 'linear-gradient(180deg, #3f3f46 0%, #d4d4d8 100%)' }}
           />
 
           {/* KHÓA DÂY */}
           <div
-            className="w-3 h-3.5 rounded-[3px] border border-zinc-500/60"
+            className="w-2.5 h-3 rounded-[2px] border border-zinc-500/60"
             style={{ background: METAL_SIDE, boxShadow: '0 1px 3px rgba(0,0,0,0.7)' }}
           />
           {/* TRỤ TREO */}
           <div
-            className="w-2.5 h-6 rounded-t-sm"
+            className="w-2 h-4 rounded-t-sm"
             style={{ background: `${METAL_SHADE}, ${METAL_SIDE}` }}
           />
 
           {/* NẮP NHÔM TRÊN */}
           <div
-            className="w-[184px] h-3.5 rounded-t-[6px] rounded-b-[2px] border border-zinc-400/30"
+            className="w-[120px] h-2.5 rounded-t-[4px] rounded-b-[2px] border border-zinc-400/30"
             style={{
               background: `${METAL_SHADE}, ${METAL_SIDE}`,
               boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
             }}
           />
 
-          {/* VÒNG TẢN NHIỆT (LÁ NHÔM ĐEN) - cùng đường kính với vành dưới */}
+          {/* VÒNG TẢN NHIỆT (LÁ NHÔM ĐEN) - bằng nắp trên, nhỏ hơn vành dưới */}
           <div
-            className="relative w-[200px] h-5 overflow-hidden"
+            className="relative w-[120px] h-4 overflow-hidden"
             style={{
               background:
                 'repeating-linear-gradient(90deg, #09090b 0px, #09090b 3px, #3f3f46 3px, #3f3f46 4px)',
@@ -137,18 +137,18 @@ export function FixtureVisualizer({
 
           {/* VÀNH NHÔM DƯỚI (to hơn) + LOGO CITO */}
           <div
-            className="relative w-[200px] h-8 rounded-[6px] border border-zinc-400/30 flex items-center"
+            className="relative w-[140px] h-6 rounded-[4px] border border-zinc-400/30 flex items-center"
             style={{
               background: `${METAL_SHADE}, ${METAL_SIDE}`,
               boxShadow: isLampOn
-                ? `0 10px 22px -6px ${cssColor}, 0 4px 10px rgba(0,0,0,0.7)`
+                ? `0 8px 16px -6px ${cssColor}, 0 3px 8px rgba(0,0,0,0.7)`
                 : '0 4px 10px rgba(0,0,0,0.7)',
             }}
           >
             {/* Đường vát mép giữa vành */}
             <div className="absolute left-0 right-0 top-[45%] h-px bg-black/20" />
             <span
-              className="absolute left-[30%] top-1/2 -translate-y-1/2 px-1 text-[8px] font-bold tracking-[0.15em] text-zinc-600 border border-zinc-500/60 rounded-[2px]"
+              className="absolute left-[30%] top-1/2 -translate-y-1/2 px-0.5 text-[6px] leading-[9px] font-bold tracking-[0.15em] text-zinc-600 border border-zinc-500/60 rounded-[2px]"
               style={{ textShadow: '0 1px 0 rgba(255,255,255,0.6)' }}
             >
               CITO
@@ -157,7 +157,7 @@ export function FixtureVisualizer({
 
           {/* MẶT KÍNH PHÁT SÁNG Ở ĐÁY ĐÈN */}
           <div
-            className="-mt-[3px] w-[186px] h-2 rounded-[50%] transition-all duration-300"
+            className="-mt-[2px] w-[130px] h-1.5 rounded-[50%] transition-all duration-300"
             style={{
               backgroundColor: isLampOn ? cssColor : '#1e1f26',
               boxShadow: isLampOn ? cssGlow : 'inset 0 0 4px rgba(0,0,0,0.8)',
@@ -165,20 +165,20 @@ export function FixtureVisualizer({
           />
 
           {/* CHÙM SÁNG CHIẾU XUỐNG */}
-          <div className="relative w-full h-24 sm:h-28 pointer-events-none">
+          <div className="relative w-full h-16 sm:h-20 pointer-events-none">
             {isLampOn ? (
               <>
                 <div
                   className="absolute inset-x-0 top-0 h-full blur-md transition-all duration-300"
                   style={{
-                    clipPath: 'polygon(calc(50% - 93px) 0%, calc(50% + 93px) 0%, 92% 100%, 8% 100%)',
+                    clipPath: 'polygon(calc(50% - 65px) 0%, calc(50% + 65px) 0%, 80% 100%, 20% 100%)',
                     background: `linear-gradient(to bottom, ${cssColor}, transparent 92%)`,
                     opacity: lightOpacity * 0.7,
                   }}
                 />
                 {/* Vũng sáng trên mặt nước / mặt bàn */}
                 <div
-                  className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4/5 h-4 rounded-[50%] blur-md transition-all duration-300"
+                  className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3/5 h-3 rounded-[50%] blur-md transition-all duration-300"
                   style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.7 }}
                 />
               </>
