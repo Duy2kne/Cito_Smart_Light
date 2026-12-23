@@ -33,13 +33,20 @@ const FIN = { rx: 57, ry: 13, y: 83, h: 30 };      // vòng lá tản nhiệt đ
 const RING = { rx: 74, ry: 17, y: 104, h: 26 };    // vành inox dưới
 const RING_IN = { rx: 67, ry: 14.5 };              // miệng trong của vành dưới
 
+// SVG rộng 150px cho viewBox 200 -> tỉ lệ 0.75
+const LAMP_SCALE = 150 / 200;
+// Tâm elip đáy vành dưới (px) và nửa bề rộng vành dưới (px)
+const LAMP_BOTTOM_PX = Math.round((RING.y + RING.h) * LAMP_SCALE);
+const LAMP_HALF_W_PX = Math.round(RING.rx * LAMP_SCALE);
+
 function StainlessLamp({ lit, color, glow }: { lit: boolean; color: string; glow: number }) {
   const ringBot = RING.y + RING.h;
   return (
     <svg
       viewBox="0 0 200 152"
       className="block w-[150px] h-auto"
-      style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.55))' }}
+      /* Bóng đổ tối chỉ khi tắt - lúc bật nó sẽ phủ lên vệt sáng dưới đáy đèn */
+      style={{ filter: lit ? 'none' : 'drop-shadow(0 6px 10px rgba(0,0,0,0.55))' }}
       aria-label="Mô phỏng đèn treo inox"
     >
       <defs>
@@ -88,18 +95,7 @@ function StainlessLamp({ lit, color, glow }: { lit: boolean; color: string; glow
           <stop offset="0.5" stopColor="#d9d9dd" />
           <stop offset="1" stopColor="#6b6b72" />
         </linearGradient>
-        <filter id="ss-blur" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
       </defs>
-
-      {/* Ánh sáng hắt ra dưới đáy đèn */}
-      {lit && (
-        <ellipse
-          cx={CX} cy={ringBot + 8} rx={RING.rx} ry={RING.ry}
-          fill={color} opacity={glow} filter="url(#ss-blur)"
-        />
-      )}
 
       {/* Cáp bện */}
       <rect x={CX - 1.2} y="0" width="2.4" height="44" fill="url(#ss-cable)" />
@@ -215,32 +211,55 @@ export function FixtureVisualizer({
         )}
 
         <div className="relative z-10 flex flex-col items-center w-full">
-          {/* ĐÈN INOX (SVG, nhìn chéo từ trên xuống như ảnh sản phẩm) */}
-          <StainlessLamp lit={isLampOn} color={cssColor} glow={lightOpacity} />
-
-          {/* CHÙM SÁNG CHIẾU XUỐNG */}
-          <div className="relative w-full h-28 -mt-3 pointer-events-none">
-            {isLampOn ? (
+          {/* ĐÈN INOX + ÁNH SÁNG. Ánh sáng vẽ PHÍA SAU thân đèn (z-0), bắt đầu
+              ngay đáy vành inox -> phần trên bị thân đèn che, chỉ thấy ánh sáng
+              tràn ra từ dưới mép đèn. */}
+          <div className="relative w-full flex flex-col items-center">
+            {isLampOn && (
               <>
+                {/* Chùm sáng hình nón: làm mờ ở lớp NGOÀI để mép mềm (blur rồi
+                    clip-path cùng 1 lớp sẽ bị cắt sắc cạnh) */}
                 <div
-                  className="absolute inset-x-0 top-0 h-full blur-md transition-all duration-300"
+                  className="absolute inset-x-0 bottom-0 z-0 pointer-events-none"
+                  style={{ top: `${LAMP_BOTTOM_PX - 6}px`, filter: 'blur(7px)' }}
+                >
+                  <div
+                    className="w-full h-full transition-all duration-300"
+                    style={{
+                      clipPath: `polygon(calc(50% - ${LAMP_HALF_W_PX}px) 0%, calc(50% + ${LAMP_HALF_W_PX}px) 0%, 96% 100%, 4% 100%)`,
+                      background: `linear-gradient(to bottom, ${cssColor} 0%, ${cssColor} 8%, transparent 96%)`,
+                      opacity: lightOpacity * 0.75,
+                    }}
+                  />
+                </div>
+                {/* Vệt sáng mạnh tràn ra ngay dưới mép đèn */}
+                <div
+                  className="absolute left-1/2 -translate-x-1/2 z-0 rounded-[50%] pointer-events-none transition-all duration-300"
                   style={{
-                    clipPath: 'polygon(calc(50% - 50px) 0%, calc(50% + 50px) 0%, 92% 100%, 8% 100%)',
-                    background: `linear-gradient(to bottom, ${cssColor}, transparent 95%)`,
-                    opacity: lightOpacity * 0.7,
+                    top: `${LAMP_BOTTOM_PX - 8}px`,
+                    width: `${LAMP_HALF_W_PX * 2 + 8}px`,
+                    height: '22px',
+                    backgroundColor: cssColor,
+                    opacity: Math.min(1, lightOpacity * 1.1),
+                    filter: 'blur(8px)',
                   }}
                 />
                 {/* Vũng sáng trên mặt nước / mặt bàn */}
                 <div
-                  className="absolute bottom-1 left-1/2 -translate-x-1/2 w-4/5 h-3 rounded-[50%] blur-md transition-all duration-300"
+                  className="absolute bottom-1 left-1/2 -translate-x-1/2 z-0 w-4/5 h-3 rounded-[50%] blur-md pointer-events-none transition-all duration-300"
                   style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.7 }}
                 />
               </>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">
-                Đèn đang tắt
-              </div>
             )}
+
+            <div className="relative z-10">
+              <StainlessLamp lit={isLampOn} color={cssColor} glow={lightOpacity} />
+            </div>
+
+            {/* Khoảng cho chùm sáng chiếu xuống */}
+            <div className="relative z-10 w-full h-24 flex items-center justify-center pointer-events-none">
+              {!isLampOn && <span className="text-xs text-zinc-500">Đèn đang tắt</span>}
+            </div>
           </div>
         </div>
       </div>
