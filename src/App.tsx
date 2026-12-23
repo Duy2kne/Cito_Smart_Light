@@ -343,21 +343,21 @@ export default function App() {
           tempC={view.tempC}
           fanDuty={view.fanDuty}
           onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
-          onChannelChange={handleChannelChange}
-        />
-
-        {/* Điều Chỉnh Màu Sắc Đèn R, G, B, CW (Số Nguyên 0-100%) & Bật/Tắt Nguồn */}
-        <ChannelSliders
-          r={view.r}
-          g={view.g}
-          b={view.b}
-          cw={view.cw}
-          power={view.power}
-          onChannelChange={handleChannelChange}
-          onSetAllChannels={handleSetAllChannels}
-          onSetRgbCw={handleSetRgbCw}
-          onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
-        />
+        >
+          {/* Điều Chỉnh Màu Sắc Đèn R, G, B, CW - gom chung khung với mô phỏng đèn */}
+          <ChannelSliders
+            embedded
+            r={view.r}
+            g={view.g}
+            b={view.b}
+            cw={view.cw}
+            power={view.power}
+            onChannelChange={handleChannelChange}
+            onSetAllChannels={handleSetAllChannels}
+            onSetRgbCw={handleSetRgbCw}
+            onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
+          />
+        </FixtureVisualizer>
 
         {/* Quản Lý Lập Lịch Hẹn Giờ Bật/Tắt Tự Động (Thêm Mốc ON / OFF linh hoạt) */}
         <ScheduleManager
