@@ -38,6 +38,12 @@ const LAMP_SCALE = 150 / 200;
 // Tâm elip đáy vành dưới (px) và nửa bề rộng vành dưới (px)
 const LAMP_BOTTOM_PX = Math.round((RING.y + RING.h) * LAMP_SCALE);
 const LAMP_HALF_W_PX = Math.round(RING.rx * LAMP_SCALE);
+// Điểm thấp nhất của cung đáy vành (px)
+const LAMP_RIM_LOW_PX = Math.round((RING.y + RING.h + RING.ry) * LAMP_SCALE);
+// Ánh sáng làm mờ BEAM_BLUR_PX -> lùi mép vào bằng chừng đó để vệt sáng
+// không loe ra ngoài đường kính vành đèn
+const BEAM_BLUR_PX = 4;
+const BEAM_TOP_HALF_PX = LAMP_HALF_W_PX - BEAM_BLUR_PX - 1;
 
 function StainlessLamp({ lit, color, glow }: { lit: boolean; color: string; glow: number }) {
   const ringBot = RING.y + RING.h;
@@ -202,11 +208,16 @@ export function FixtureVisualizer({
         {/* Nền đêm */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_var(--tw-gradient-stops))] from-zinc-900/70 via-zinc-950 to-black pointer-events-none" />
 
-        {/* Quầng sáng tỏa quanh đèn */}
+        {/* Quầng sáng dịu phía DƯỚI đèn (không phủ quanh thân đèn) */}
         {isLampOn && (
           <div
-            className="absolute left-1/2 top-[60px] -translate-x-1/2 w-52 h-32 rounded-full blur-3xl pointer-events-none transition-all duration-500"
-            style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.45 }}
+            className="absolute left-1/2 -translate-x-1/2 w-56 h-24 rounded-full pointer-events-none transition-all duration-500"
+            style={{
+              top: `${LAMP_RIM_LOW_PX + 28}px`,
+              backgroundColor: cssColor,
+              opacity: lightOpacity * 0.35,
+              filter: 'blur(24px)', // nhỏ vừa đủ để không loang ngược lên hai bên thân đèn
+            }}
           />
         )}
 
@@ -221,12 +232,12 @@ export function FixtureVisualizer({
                     clip-path cùng 1 lớp sẽ bị cắt sắc cạnh) */}
                 <div
                   className="absolute inset-x-0 bottom-0 z-0 pointer-events-none"
-                  style={{ top: `${LAMP_BOTTOM_PX - 6}px`, filter: 'blur(7px)' }}
+                  style={{ top: `${LAMP_BOTTOM_PX}px`, filter: `blur(${BEAM_BLUR_PX}px)` }}
                 >
                   <div
                     className="w-full h-full transition-all duration-300"
                     style={{
-                      clipPath: `polygon(calc(50% - ${LAMP_HALF_W_PX}px) 0%, calc(50% + ${LAMP_HALF_W_PX}px) 0%, 96% 100%, 4% 100%)`,
+                      clipPath: `polygon(calc(50% - ${BEAM_TOP_HALF_PX}px) 0%, calc(50% + ${BEAM_TOP_HALF_PX}px) 0%, 94% 100%, 6% 100%)`,
                       background: `linear-gradient(to bottom, ${cssColor} 0%, ${cssColor} 8%, transparent 96%)`,
                       opacity: lightOpacity * 0.75,
                     }}
@@ -236,12 +247,12 @@ export function FixtureVisualizer({
                 <div
                   className="absolute left-1/2 -translate-x-1/2 z-0 rounded-[50%] pointer-events-none transition-all duration-300"
                   style={{
-                    top: `${LAMP_BOTTOM_PX - 8}px`,
-                    width: `${LAMP_HALF_W_PX * 2 + 8}px`,
-                    height: '22px',
+                    top: `${LAMP_BOTTOM_PX + 2}px`,
+                    width: `${BEAM_TOP_HALF_PX * 2}px`,
+                    height: `${LAMP_RIM_LOW_PX - LAMP_BOTTOM_PX + 6}px`,
                     backgroundColor: cssColor,
                     opacity: Math.min(1, lightOpacity * 1.1),
-                    filter: 'blur(8px)',
+                    filter: `blur(${BEAM_BLUR_PX}px)`,
                   }}
                 />
                 {/* Vũng sáng trên mặt nước / mặt bàn */}
