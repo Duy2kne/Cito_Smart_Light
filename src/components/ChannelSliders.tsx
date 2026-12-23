@@ -12,6 +12,9 @@ interface ChannelSlidersProps {
   onSetAllChannels?: (value: number) => void;
   onSetRgbCw?: (r: number, g: number, b: number, cw?: number) => void;
   onTogglePower?: () => void;
+  /** Nhúng trong khung mô phỏng đèn: không khung riêng, không tiêu đề,
+   *  hàng nút nhanh (Bật nguồn / Mặc định 90% / 0% / 100%) nằm dưới 4 kênh */
+  embedded?: boolean;
 }
 
 interface SingleChannelConfig {
@@ -35,6 +38,7 @@ export function ChannelSliders({
   onSetAllChannels,
   onSetRgbCw,
   onTogglePower,
+  embedded = false,
 }: ChannelSlidersProps) {
   // Lấy mã Hex thực tế của màu hiện tại
   const currentHex = getChannelHex(r, g, b, cw);
@@ -153,21 +157,8 @@ export function ChannelSliders({
     onChannelChange(channel, next);
   };
 
-  return (
-    <div className="backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-3xl p-5 sm:p-6 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all space-y-5">
-      {/* TIÊU ĐỀ & CÁC NÚT TÁC VỤ NHANH */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Palette className="w-4 h-4 text-cyan-500" />
-            Điều Chỉnh Màu Sắc Đèn
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Chọn trực tiếp trên dải màu hoặc tinh chỉnh từng kênh theo ý muốn
-          </p>
-        </div>
-
-        {/* Nút Bật/Tắt nguồn & Đặt nhanh */}
+  // Nút Bật/Tắt nguồn & Đặt nhanh
+  const quickActions = (
         <div className="flex items-center gap-2 flex-wrap">
           {onTogglePower && (
             <button
@@ -210,10 +201,35 @@ export function ChannelSliders({
             100%
           </button>
         </div>
+  );
+
+  return (
+    <div
+      className={
+        embedded
+          ? 'space-y-3'
+          : 'backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-3xl p-5 sm:p-6 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all space-y-5'
+      }
+    >
+      {/* TIÊU ĐỀ & CÁC NÚT TÁC VỤ NHANH */}
+      {!embedded && (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <Palette className="w-4 h-4 text-cyan-500" />
+            Điều Chỉnh Màu Sắc Đèn
+          </h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Chọn trực tiếp trên dải màu hoặc tinh chỉnh từng kênh theo ý muốn
+          </p>
+        </div>
+
+        {quickActions}
       </div>
+      )}
 
       {/* KHU VỰC CHỌN MÀU TRỰC TIẾP: DẢI MÀU QUANG PHỔ & MÃ MÀU HEX */}
-      <div className="p-4 sm:p-5 rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] space-y-3 shadow-xs">
+      <div className={`${embedded ? 'p-3' : 'p-4 sm:p-5'} rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] space-y-3 shadow-xs`}>
         {/* HÀNG HIỂN THỊ MÃ MÀU HEX & NÚT SAO CHÉP */}
         <div className="flex items-center justify-between gap-3">
           {/* Nút xem trước màu & mở bảng màu hệ thống */}
@@ -281,6 +297,7 @@ export function ChannelSliders({
 
       {/* THANH ĐIỀU CHỈNH 4 KÊNH MÀU CHI TIẾT (ĐỎ, XANH LÁ, XANH DƯƠNG, TRẮNG) */}
       <div className="space-y-3">
+        {!embedded && (
         <div className="flex items-center justify-between">
           <button
             onClick={() => setShowAdvancedSliders(!showAdvancedSliders)}
@@ -295,15 +312,16 @@ export function ChannelSliders({
             )}
           </button>
         </div>
+        )}
 
-        {showAdvancedSliders && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 pt-1">
+        {(embedded || showAdvancedSliders) && (
+          <div className={`grid grid-cols-1 md:grid-cols-2 ${embedded ? 'gap-2.5' : 'gap-4 sm:gap-5 pt-1'}`}>
             {channels.map((ch) => {
               const val = values[ch.key];
               return (
                 <div
                   key={ch.key}
-                  className="p-4 rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] space-y-3 shadow-xs hover:border-zinc-300 dark:hover:border-white/[0.14] transition-all"
+                  className={`${embedded ? 'p-3 space-y-2' : 'p-4 space-y-3'} rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] shadow-xs hover:border-zinc-300 dark:hover:border-white/[0.14] transition-all`}
                 >
                   {/* Tiêu đề kênh */}
                   <div className="flex items-center justify-between">
@@ -410,6 +428,9 @@ export function ChannelSliders({
           </div>
         )}
       </div>
+
+      {/* Nhúng: hàng nút nhanh nằm dưới 4 kênh */}
+      {embedded && quickActions}
     </div>
   );
 }
