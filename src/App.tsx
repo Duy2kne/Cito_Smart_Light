@@ -343,6 +343,7 @@ export default function App() {
           tempC={view.tempC}
           fanDuty={view.fanDuty}
           onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
+          onChannelChange={handleChannelChange}
         />
 
         {/* Điều Chỉnh Màu Sắc Đèn R, G, B, CW (Số Nguyên 0-100%) & Bật/Tắt Nguồn */}
