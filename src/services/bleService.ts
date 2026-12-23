@@ -69,10 +69,10 @@ export class BleService {
   public isMockMode: boolean = false;
   private mockState: LedState = {
     power: 1,
-    r: 80,
-    g: 50,
-    b: 10,
-    cw: 0,
+    r: 90,
+    g: 90,
+    b: 90,
+    cw: 90,
     bri: 100,
     fade: 400,
     gamma: 1,
@@ -1316,8 +1316,8 @@ export class BleService {
       fanDuty: 0,
     };
     const lamps: MeshLamp[] = [
-      { ...base, id: BleService.MOCK_GATEWAY_ID, name: 'Bể chính', group: 1, online: 1, power: 1, r: 80, g: 50, b: 10, cw: 0, bri: 100, isGateway: 1 },
-      { ...base, id: 'C1A0F2', name: 'Bể phụ', group: 1, online: 1, power: 1, r: 80, g: 50, b: 10, cw: 0, bri: 100, rssi: -52 },
+      { ...base, id: BleService.MOCK_GATEWAY_ID, name: 'Bể chính', group: 1, online: 1, power: 1, r: 90, g: 90, b: 90, cw: 90, bri: 100, isGateway: 1 },
+      { ...base, id: 'C1A0F2', name: 'Bể phụ', group: 1, online: 1, power: 1, r: 90, g: 90, b: 90, cw: 90, bri: 100, rssi: -52 },
       { ...base, id: 'C1A0F3', name: 'Tủ cây', group: 2, online: 1, power: 1, r: 0, g: 0, b: 0, cw: 90, bri: 70, rssi: -71, hops: 0 },
       { ...base, id: 'C1A0F4', name: '', group: 0, online: 0, power: 0, r: 0, g: 0, b: 0, cw: 0, bri: 0, rssi: -84 },
     ];
