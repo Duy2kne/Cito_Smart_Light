@@ -1,447 +1,260 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+import { Power, Sparkles, Zap, Thermometer, Wind } from 'lucide-react';
+import { getFixtureColorCSS } from '../utils/colorUtils';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
-import {
-  LedState,
-  ConnectionStatus,
-  BleLogEntry,
-  ScheduleData,
-  ScheduleSlot,
-  WifiStatus,
-  MeshInfo,
-  MeshLamp,
-  ControlTarget,
-} from './types';
-import { bleService } from './services/bleService';
-import { useTheme } from './hooks/useTheme';
-import { Navbar } from './components/Navbar';
-import { FixtureVisualizer } from './components/FixtureVisualizer';
-import { ChannelSliders } from './components/ChannelSliders';
-import { ScheduleManager } from './components/ScheduleManager';
-import { WifiConfigManager } from './components/WifiConfigManager';
-import { FirmwarePortalPanel } from './components/FirmwarePortalPanel';
-import { TelemetryGauges } from './components/TelemetryGauges';
-import { LiveConsole } from './components/LiveConsole';
-import { IosGuideModal } from './components/IosGuideModal';
-import { ConnectionBanner } from './components/ConnectionBanner';
-import { LampGroupPanel } from './components/LampGroupPanel';
-import { LampManagerModal } from './components/LampManagerModal';
-import { ScheduleCopyBar } from './components/ScheduleCopyBar';
-import {
-  GroupNames,
-  loadGroupNames,
-  saveGroupNames,
-  targetIncludesGateway,
-  targetIncludesLamp,
-  usedGroups,
-} from './utils/meshUtils';
+interface FixtureVisualizerProps {
+  power: number;
+  r: number;
+  g: number;
+  b: number;
+  cw: number;
+  bri: number;
+  tempC?: number;
+  fanDuty?: number;
+  onTogglePower?: () => void;
+}
 
-export default function App() {
-  const { themeMode, toggleTheme } = useTheme();
+// Vân nhôm phay CNC nhìn ngang: sáng ở giữa-trái, tối dần hai mép (hình trụ)
+const METAL_SIDE =
+  'linear-gradient(90deg, #5f5f66 0%, #a1a1aa 10%, #e4e4e7 24%, #fafafa 32%, #c4c4c9 48%, #8f8f97 66%, #d4d4d8 82%, #6b6b72 100%)';
+// Đổ bóng trên/dưới cho cảm giác khối
+const METAL_SHADE =
+  'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.35) 100%)';
 
-  // Trạng thái đèn LED (các giá trị số nguyên 0-100%)
-  const [state, setState] = useState<LedState>({
-    power: 1,
-    r: 80,
-    g: 50,
-    b: 10,
-    cw: 0,
-    bri: 100,
-    fade: 400,
-    gamma: 1,
-    tempC: 32.5,
-    fanDuty: 0,
-  });
-
-  const [scheduleData, setScheduleData] = useState<ScheduleData | null>(null);
-  const [wifiStatus, setWifiStatus] = useState<WifiStatus | null>(null);
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('idle');
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [logs, setLogs] = useState<BleLogEntry[]>([]);
-  const [showIosGuide, setShowIosGuide] = useState<boolean>(false);
-
-  // Nhiều đèn (chỉ firmware CitoLedMesh) - firmware cũ thì meshSupported = false
-  const [meshSupported, setMeshSupported] = useState<boolean>(false);
-  const [meshInfo, setMeshInfo] = useState<MeshInfo | null>(null);
-  const [meshLamps, setMeshLamps] = useState<MeshLamp[]>([]);
-  const [target, setTarget] = useState<ControlTarget>({ kind: 'self' });
-  const [groupNames, setGroupNames] = useState<GroupNames>(() => loadGroupNames());
-  const [manageLampId, setManageLampId] = useState<string | null>(null);
-
-  // Đèn ảo để thử giao diện không cần phần cứng: ?mock=1 (firmware mới), ?mock=old (firmware cũ)
-  useEffect(() => {
-    const mock = new URLSearchParams(window.location.search).get('mock');
-    if (mock) bleService.enableMockMode(true, mock === 'old');
-  }, []);
-
-  // Thiết lập các hàm lắng nghe từ BLE Service
-  useEffect(() => {
-    bleService.setCallbacks(
-      (notifiedState) => {
-        setState((prev) => ({
-          ...prev,
-          ...notifiedState,
-          r: notifiedState.r !== undefined ? Math.round(notifiedState.r) : prev.r,
-          g: notifiedState.g !== undefined ? Math.round(notifiedState.g) : prev.g,
-          b: notifiedState.b !== undefined ? Math.round(notifiedState.b) : prev.b,
-          cw: notifiedState.cw !== undefined ? Math.round(notifiedState.cw) : prev.cw,
-          bri: notifiedState.bri !== undefined ? Math.round(notifiedState.bri) : prev.bri,
-          fanDuty: notifiedState.fanDuty !== undefined ? Math.round(notifiedState.fanDuty) : prev.fanDuty,
-        }));
-      },
-      (status, errorMsg) => {
-        setConnectionStatus(status);
-        if (errorMsg) {
-          setErrorMessage(errorMsg);
-        } else if (status === 'connected') {
-          setErrorMessage('');
-        }
-      },
-      (logEntry) => {
-        setLogs((prev) => [...prev.slice(-100), logEntry]);
-      },
-      (sched) => {
-        setScheduleData(sched);
-      },
-      (wifi) => {
-        setWifiStatus(wifi);
-      }
-    );
-    bleService.setMeshCallback((supported, info, lamps) => {
-      setMeshSupported(supported);
-      setMeshInfo(info);
-      setMeshLamps(lamps);
-      if (!supported) setTarget({ kind: 'self' });
-    });
-  }, []);
-
-  // Trạng thái hiển thị trên slider / mô phỏng đèn:
-  // - đích có đèn đang kết nối -> trạng thái TX của đèn đó (như cũ)
-  // - đích chỉ gồm đèn khác    -> trạng thái đèn đầu tiên trong đích (từ danh sách mesh)
-  const referenceLamp = useMemo(() => {
-    if (!meshSupported || target.kind === 'self') return null;
-    const inTarget = meshLamps.filter((l) => l.online === 1 && targetIncludesLamp(target, l));
-    if (inTarget.length === 0 || inTarget.some((l) => l.isGateway === 1)) return null;
-    return inTarget[0];
-  }, [meshSupported, meshLamps, target]);
-
-  const view: LedState = referenceLamp
-    ? {
-        ...state,
-        power: referenceLamp.power,
-        r: referenceLamp.r,
-        g: referenceLamp.g,
-        b: referenceLamp.b,
-        cw: referenceLamp.cw,
-        bri: referenceLamp.bri,
-        tempC: referenceLamp.tempC ?? undefined,
-        fanDuty: referenceLamp.fanDuty,
-      }
-    : state;
-
-  const triggerHaptic = useCallback(() => {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      try {
-        navigator.vibrate(15);
-      } catch {
-        // ignore
-      }
-    }
-  }, []);
-
-  // Ghi thay đổi vào state của đèn đang kết nối CHỈ khi đích có đèn đó;
-  // các đèn khác được bleService cập nhật thẳng trong danh sách mesh.
-  const patchView = (changes: Partial<LedState>) => {
-    if (!meshSupported || targetIncludesGateway(target, meshLamps, meshInfo?.self)) {
-      setState((prev) => ({ ...prev, ...changes }));
-    }
-  };
-
-  const handleSetTarget = (next: ControlTarget) => {
-    triggerHaptic();
-    bleService.setTarget(next);
-    setTarget(next);
-  };
-
-  const handleSaveGroupNames = (names: GroupNames) => {
-    const cleaned: GroupNames = {};
-    Object.entries(names).forEach(([k, v]) => {
-      const t = (v || '').trim();
-      if (t) cleaned[Number(k)] = t;
-    });
-    setGroupNames(cleaned);
-    saveGroupNames(cleaned);
-  };
-
-  // Xử lý thay đổi Bật/Tắt nguồn (0 hoặc 1)
-  const handlePowerChange = (power: number) => {
-    triggerHaptic();
-    patchView({ power });
-    bleService.sendChanges({ power }, true);
-  };
-
-  // Xử lý thay đổi Độ sáng tổng thể (Số nguyên 0-100)
-  const handleBrightnessChange = (bri: number) => {
-    const intBri = Math.max(0, Math.min(100, Math.round(bri)));
-    patchView({ bri: intBri });
-    bleService.sendChanges({ bri: intBri });
-  };
-
-  // Xử lý bật tắt Gamma (0 hoặc 1)
-  const handleGammaChange = (gamma: number) => {
-    triggerHaptic();
-    patchView({ gamma });
-    bleService.sendChanges({ gamma }, true);
-  };
-
-  // Xử lý thay đổi từng kênh màu R, G, B, CW (Số nguyên 0-100)
-  const handleChannelChange = (channel: 'r' | 'g' | 'b' | 'cw', value: number) => {
-    const intVal = Math.max(0, Math.min(100, Math.round(value)));
-    patchView({ [channel]: intVal });
-    bleService.sendChanges({ [channel]: intVal });
-  };
-
-  // Đặt tất cả các kênh về cùng một giá trị (ví dụ: Mặc định 90%)
-  const handleSetAllChannels = (value: number) => {
-    triggerHaptic();
-    const intVal = Math.max(0, Math.min(100, Math.round(value)));
-    patchView({ r: intVal, g: intVal, b: intVal, cw: intVal, power: 1 });
-    bleService.sendChanges({ r: intVal, g: intVal, b: intVal, cw: intVal, power: 1 }, true);
-  };
-
-  // Đặt màu tổng hợp R, G, B, CW cùng lúc (chọn từ dải màu hoặc mã Hex)
-  const handleSetRgbCw = (r: number, g: number, b: number, cw?: number) => {
-    triggerHaptic();
-    const rVal = Math.max(0, Math.min(100, Math.round(r)));
-    const gVal = Math.max(0, Math.min(100, Math.round(g)));
-    const bVal = Math.max(0, Math.min(100, Math.round(b)));
-    const cwVal = cw !== undefined ? Math.max(0, Math.min(100, Math.round(cw))) : view.cw;
-
-    patchView({ r: rVal, g: gVal, b: bVal, cw: cwVal, power: 1 });
-    bleService.sendChanges({ r: rVal, g: gVal, b: bVal, cw: cwVal, power: 1 }, true);
-  };
-
-  // Xử lý Lập lịch hẹn giờ bật/tắt (SCHED characteristic)
-  const handleToggleScheduleMaster = (enabled: boolean) => {
-    triggerHaptic();
-    bleService.setScheduleEnabled(enabled);
-  };
-
-  const handleSaveScheduleSlot = (slot: ScheduleSlot) => {
-    triggerHaptic();
-    bleService.saveScheduleSlot(slot);
-  };
-
-  const handleRefreshSchedule = () => {
-    bleService.readSchedule();
-  };
-
-  const handleSyncTime = async () => {
-    triggerHaptic();
-    await bleService.syncDeviceTime(true);
-  };
-
-  // Xử lý Mạng Wi-Fi (WIFI characteristic)
-  const handleScanWifi = () => {
-    triggerHaptic();
-    bleService.startWifiScan();
-  };
-
-  const handleConnectWifi = (ssid: string, pass: string) => {
-    triggerHaptic();
-    bleService.connectWifi(ssid, pass);
-  };
-
-  const handleRefreshWifiStatus = () => {
-    bleService.readWifiStatus();
-  };
-
-  // Chuyển đổi theme Sáng (Ban ngày) / Tối (Ban đêm)
-  const handleToggleTheme = () => {
-    triggerHaptic();
-    toggleTheme();
-  };
-
-  // Kết nối / Ngắt kết nối BLE
-  const handleConnect = (scanAll: boolean = true) => {
-    setErrorMessage('');
-    bleService.connect(scanAll);
-  };
-
-  const handleDisconnect = () => {
-    bleService.disconnect();
-  };
-
-  const handleSendRaw = (cmd: string) => {
-    bleService.sendRawCommand(cmd);
-  };
-
-  const handleClearLogs = () => {
-    setLogs([]);
-  };
-
-  const isConnected = connectionStatus === 'connected';
+export function FixtureVisualizer({
+  power,
+  r,
+  g,
+  b,
+  cw,
+  bri,
+  tempC,
+  fanDuty,
+  onTogglePower,
+}: FixtureVisualizerProps) {
+  const isLampOn = power === 1 && bri > 0;
+  const { cssColor, cssGlow, hex, intensityPercent } = getFixtureColorCSS(r, g, b, cw, bri, power);
+  const lightOpacity = Math.max(0.3, (bri / 100) * 0.8);
 
   return (
-    <div className="min-h-screen relative overflow-x-hidden bg-slate-50 dark:bg-[#07090e] text-zinc-900 dark:text-zinc-100 antialiased font-sans transition-colors duration-300 selection:bg-cyan-500/30">
-      {/* Hiệu ứng ánh sáng nền mờ Frosted Glass */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-cyan-500/15 dark:bg-cyan-500/10 rounded-full blur-3xl" />
-        <div className="absolute top-1/3 -right-40 w-[500px] h-[500px] bg-blue-600/15 dark:bg-blue-600/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 left-1/4 w-[600px] h-[600px] bg-indigo-500/10 dark:bg-purple-900/10 rounded-full blur-3xl" />
+    <div className="backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-3xl p-4 sm:p-5 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all overflow-hidden relative">
+      {/* TIÊU ĐỀ & CHẾ ĐỘ HIỂN THỊ */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 rounded-xl bg-amber-500/10 text-amber-500">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+              <span>Màu Ánh Sáng Đèn</span>
+              {isLampOn && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  {hex}
+                </span>
+              )}
+            </h2>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Mô phỏng đèn treo nhôm CNC thực tế
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 ml-auto">
+          {/* Nút bật/tắt nhanh */}
+          {onTogglePower && (
+            <button
+              id="visualizer-power-btn"
+              onClick={onTogglePower}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 ${
+                isLampOn
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20 ring-2 ring-emerald-400/30'
+                  : 'backdrop-blur-md bg-zinc-200/90 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-zinc-300 dark:border-white/[0.1]'
+              }`}
+              title={isLampOn ? 'Nhấn để tắt đèn' : 'Nhấn để bật đèn'}
+            >
+              <Power className={`w-3.5 h-3.5 ${isLampOn ? 'text-white' : 'text-zinc-500'}`} />
+              <span className="hidden xs:inline">{isLampOn ? 'ĐÈN BẬT' : 'ĐÈN TẮT'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Thanh Điều Hướng Trên Cùng */}
-      <Navbar
-        status={connectionStatus}
-        themeMode={themeMode}
-        onToggleTheme={handleToggleTheme}
-        onConnect={handleConnect}
-        onDisconnect={handleDisconnect}
-        onOpenIosGuide={() => setShowIosGuide(true)}
-      />
+      {/* KHUNG MÔ PHỎNG ĐÈN TREO */}
+      <div className="relative rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800/80 shadow-inner flex flex-col items-center min-h-[320px] select-none">
+        {/* Nền đêm */}
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_var(--tw-gradient-stops))] from-zinc-900/70 via-zinc-950 to-black pointer-events-none" />
 
-      {/* Khung Nội Dung Chính */}
-      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Banner Thông Báo Kết Nối & Khởi Động Lại */}
-        <ConnectionBanner
-          status={connectionStatus}
-          errorMessage={errorMessage}
-          onConnect={handleConnect}
-          onDismissError={() => setErrorMessage('')}
-        />
-
-        {/* Danh Sách Đèn & Chọn Đích Điều Khiển (chỉ firmware CitoLedMesh) */}
-        <LampGroupPanel
-          isConnected={isConnected}
-          meshSupported={meshSupported}
-          info={meshInfo}
-          lamps={meshLamps}
-          target={target}
-          groupNames={groupNames}
-          onSetTarget={handleSetTarget}
-          onRefresh={() => bleService.meshPing()}
-          onManageLamp={(id) => setManageLampId(id)}
-        />
-
-        {/* Khung Hiển Thị Mô Phỏng Quang Học Màu Sắc Thực Tế Của Đèn */}
-        <FixtureVisualizer
-          power={view.power}
-          r={view.r}
-          g={view.g}
-          b={view.b}
-          cw={view.cw}
-          bri={view.bri}
-          tempC={view.tempC}
-          fanDuty={view.fanDuty}
-          onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
-        />
-
-        {/* Điều Chỉnh Màu Sắc Đèn R, G, B, CW (Số Nguyên 0-100%) & Bật/Tắt Nguồn */}
-        <ChannelSliders
-          r={view.r}
-          g={view.g}
-          b={view.b}
-          cw={view.cw}
-          power={view.power}
-          onChannelChange={handleChannelChange}
-          onSetAllChannels={handleSetAllChannels}
-          onSetRgbCw={handleSetRgbCw}
-          onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
-        />
-
-        {/* Quản Lý Lập Lịch Hẹn Giờ Bật/Tắt Tự Động (Thêm Mốc ON / OFF linh hoạt) */}
-        <ScheduleManager
-          scheduleData={scheduleData}
-          isConnected={isConnected}
-          tvalid={state.tvalid}
-          deviceClock={state.now}
-          currentColors={{
-            r: view.r,
-            g: view.g,
-            b: view.b,
-            cw: view.cw,
-            bri: view.bri,
-          }}
-          onSyncTime={handleSyncTime}
-          onToggleMasterSchedule={handleToggleScheduleMaster}
-          onSaveSlot={handleSaveScheduleSlot}
-          onRefreshSchedule={handleRefreshSchedule}
-        />
-
-        {/* Chép lịch của đèn đang kết nối sang các đèn khác (chỉ khi có từ 2 đèn) */}
-        {isConnected && meshSupported && meshLamps.length > 1 && (
-          <ScheduleCopyBar
-            scheduleData={scheduleData}
-            groups={usedGroups(meshLamps)}
-            groupNames={groupNames}
-            onCopy={(to) => (scheduleData ? bleService.meshCopySchedule(to, scheduleData) : Promise.resolve())}
+        {/* Quầng sáng tỏa quanh đèn */}
+        {isLampOn && (
+          <div
+            className="absolute left-1/2 top-[150px] -translate-x-1/2 w-80 h-56 rounded-full blur-3xl pointer-events-none transition-all duration-500"
+            style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.45 }}
           />
         )}
 
-        {/* Cảm Biến Nhiệt Khung Nhôm & Quạt Tản Nhiệt Thời Gian Thực */}
-        <TelemetryGauges
-          tempC={view.tempC}
-          fanDuty={view.fanDuty}
-          isConnected={isConnected}
-        />
+        <div className="relative z-10 flex flex-col items-center w-full">
+          {/* 2 DÂY CÁP TREO CHỮ V */}
+          <svg width="200" height="78" viewBox="0 0 200 78" className="block" aria-hidden="true">
+            <defs>
+              <linearGradient id="cable" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#52525b" />
+                <stop offset="100%" stopColor="#d4d4d8" />
+              </linearGradient>
+            </defs>
+            <line x1="52" y1="0" x2="97" y2="72" stroke="url(#cable)" strokeWidth="1.6" />
+            <line x1="148" y1="0" x2="103" y2="72" stroke="url(#cable)" strokeWidth="1.6" />
+          </svg>
 
-        {/* Cấu Hình Wi-Fi (Cập Nhật Thời Gian NTP) */}
-        <WifiConfigManager
-          wifiStatus={wifiStatus}
-          isConnected={isConnected}
-          onScanWifi={handleScanWifi}
-          onConnectWifi={handleConnectWifi}
-          onRefreshWifiStatus={handleRefreshWifiStatus}
-        />
+          {/* KHÓA DÂY */}
+          <div
+            className="-mt-2 w-3.5 h-4 rounded-[3px] border border-zinc-500/60"
+            style={{ background: METAL_SIDE, boxShadow: '0 1px 3px rgba(0,0,0,0.7)' }}
+          />
+          {/* TRỤ TREO */}
+          <div
+            className="w-3 h-7 rounded-t-sm"
+            style={{ background: `${METAL_SHADE}, ${METAL_SIDE}` }}
+          />
 
-        {/* Nạp firmware nhanh qua Wi-Fi riêng của đèn - dành cho kỹ thuật viên */}
-        <FirmwarePortalPanel
-          wifiStatus={wifiStatus}
-          isConnected={isConnected}
-          onOpen={(key) => {
-            triggerHaptic();
-            bleService.setFirmwarePortal(true, key);
-          }}
-          onClose={() => bleService.setFirmwarePortal(false)}
-        />
+          {/* NẮP NHÔM TRÊN */}
+          <div
+            className="w-[176px] h-4 rounded-t-[6px] rounded-b-[2px] border border-zinc-400/30"
+            style={{
+              background: `${METAL_SHADE}, ${METAL_SIDE}`,
+              boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
+            }}
+          />
 
-        {/* Cửa Sổ Dòng Lệnh Giao Thức BLE & Kiểm Tra Gói Tin */}
-        <LiveConsole
-          logs={logs}
-          isConnected={isConnected}
-          onSendRaw={handleSendRaw}
-          onClearLogs={handleClearLogs}
-        />
-      </main>
+          {/* VÒNG TẢN NHIỆT (LÁ NHÔM ĐEN) */}
+          <div
+            className="relative w-[166px] h-6 overflow-hidden"
+            style={{
+              background:
+                'repeating-linear-gradient(90deg, #09090b 0px, #09090b 3px, #3f3f46 3px, #3f3f46 4px)',
+            }}
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0) 75%, rgba(0,0,0,0.75) 100%), linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.5) 100%)',
+              }}
+            />
+          </div>
 
-      {/* Cửa Sổ Hướng Dẫn Kết Nối iOS / Android */}
-      <IosGuideModal isOpen={showIosGuide} onClose={() => setShowIosGuide(false)} />
+          {/* VÀNH NHÔM DƯỚI (to hơn) + LOGO CITO */}
+          <div
+            className="relative w-[236px] h-9 rounded-[6px] border border-zinc-400/30 flex items-center"
+            style={{
+              background: `${METAL_SHADE}, ${METAL_SIDE}`,
+              boxShadow: isLampOn
+                ? `0 10px 22px -6px ${cssColor}, 0 4px 10px rgba(0,0,0,0.7)`
+                : '0 4px 10px rgba(0,0,0,0.7)',
+            }}
+          >
+            {/* Đường vát mép giữa vành */}
+            <div className="absolute left-0 right-0 top-[45%] h-px bg-black/20" />
+            <span
+              className="absolute left-[30%] top-1/2 -translate-y-1/2 px-1 text-[8px] font-bold tracking-[0.15em] text-zinc-600 border border-zinc-500/60 rounded-[2px]"
+              style={{ textShadow: '0 1px 0 rgba(255,255,255,0.6)' }}
+            >
+              CITO
+            </span>
+          </div>
 
-      {/* Quản Lý Từng Đèn: Tên, Nhóm, Nháy Nhận Diện, Tuỳ Chọn Cả Khu */}
-      <LampManagerModal
-        lamp={meshLamps.find((l) => l.id === manageLampId) ?? null}
-        info={meshInfo}
-        groupNames={groupNames}
-        onClose={() => setManageLampId(null)}
-        onRename={(id, name) => bleService.meshRename(id, name)}
-        onSetGroup={(id, group) => bleService.meshSetGroup(id, group)}
-        onIdentify={(id) => bleService.meshIdentify(id)}
-        onSaveGroupNames={handleSaveGroupNames}
-        onSetAreaOption={(key, value) => bleService.meshSetAreaOption(key, value)}
-        onSetNet={(net) => bleService.meshSetNet(net)}
-      />
+          {/* MẶT KÍNH PHÁT SÁNG Ở ĐÁY ĐÈN */}
+          <div
+            className="-mt-[3px] w-[220px] h-2.5 rounded-[50%] transition-all duration-300"
+            style={{
+              backgroundColor: isLampOn ? cssColor : '#1e1f26',
+              boxShadow: isLampOn ? cssGlow : 'inset 0 0 4px rgba(0,0,0,0.8)',
+            }}
+          />
 
-      {/* Chân Trang */}
-      <footer className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400 border-t border-zinc-200/80 dark:border-white/[0.08] mt-12 font-mono">
-        <p>Cito Smart Light &bull; Điều Khiển Trực Tiếp Bluetooth Low Energy</p>
-        <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-          UUID: 6e400001-b5a3-f393-e0a9-e50e24dcca9e &bull; Hoạt động ngoại tuyến qua Bluetooth Low Energy
-        </p>
-      </footer>
+          {/* CHÙM SÁNG CHIẾU XUỐNG */}
+          <div className="relative w-full h-28 sm:h-32 pointer-events-none">
+            {isLampOn ? (
+              <>
+                <div
+                  className="absolute inset-x-0 top-0 h-full blur-md transition-all duration-300"
+                  style={{
+                    clipPath: 'polygon(calc(50% - 110px) 0%, calc(50% + 110px) 0%, 100% 100%, 0% 100%)',
+                    background: `linear-gradient(to bottom, ${cssColor}, transparent 92%)`,
+                    opacity: lightOpacity * 0.7,
+                  }}
+                />
+                {/* Vũng sáng trên mặt nước / mặt bàn */}
+                <div
+                  className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4/5 h-4 rounded-[50%] blur-md transition-all duration-300"
+                  style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.7 }}
+                />
+              </>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">
+                Đèn đang tắt
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* THANH THỐNG SỐ CHI TIẾT DƯỚI CÙNG */}
+      <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        {/* Màu tổng hợp */}
+        <div className="p-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/40 flex items-center gap-2.5">
+          <div
+            className="w-5 h-5 rounded-lg border border-zinc-300 dark:border-white/20 shadow-xs flex-shrink-0"
+            style={{ backgroundColor: cssColor }}
+          />
+          <div className="min-w-0">
+            <span className="block text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">
+              Mã Màu
+            </span>
+            <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200 truncate block">
+              {hex}
+            </span>
+          </div>
+        </div>
+
+        {/* Tỷ lệ 4 kênh R-G-B-W */}
+        <div className="p-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/40">
+          <span className="block text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">
+            Kênh R • G • B • W
+          </span>
+          <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200 text-[11px]">
+            {r} • {g} • {b} • {cw}
+          </span>
+        </div>
+
+        {/* Cường độ sáng */}
+        <div className="p-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/40 flex items-center gap-2">
+          <Zap className="w-4 h-4 text-amber-500 flex-shrink-0" />
+          <div className="min-w-0">
+            <span className="block text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">
+              Độ Sáng / Quang
+            </span>
+            <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200">
+              {bri}% <span className="text-[10px] text-zinc-400">({intensityPercent}%)</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Nhiệt độ & Quạt tản nhiệt */}
+        <div className="p-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/40 flex items-center gap-2">
+          <div className="flex items-center gap-1 text-zinc-400 flex-shrink-0">
+            <Thermometer className="w-3.5 h-3.5 text-rose-500" />
+            <Wind className="w-3.5 h-3.5 text-sky-400" />
+          </div>
+          <div className="min-w-0">
+            <span className="block text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">
+              Vỏ Nhôm CNC
+            </span>
+            <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200 text-[11px]">
+              {tempC !== undefined && tempC > 0 ? `${tempC}°C` : '--°C'}
+              {fanDuty !== undefined ? ` • ${fanDuty}%` : ''}
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
