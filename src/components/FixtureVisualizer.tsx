@@ -16,12 +16,131 @@ interface FixtureVisualizerProps {
   children?: ReactNode;
 }
 
-// Vân nhôm phay CNC nhìn ngang: sáng ở giữa-trái, tối dần hai mép (hình trụ)
-const METAL_SIDE =
-  'linear-gradient(90deg, #5f5f66 0%, #a1a1aa 10%, #e4e4e7 24%, #fafafa 32%, #c4c4c9 48%, #8f8f97 66%, #d4d4d8 82%, #6b6b72 100%)';
-// Đổ bóng trên/dưới cho cảm giác khối
-const METAL_SHADE =
-  'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.35) 100%)';
+// -------------------------------------------------------------------------
+// ĐÈN TREO INOX - vẽ SVG theo ảnh sản phẩm: nắp tròn inox xước tròn, trụ treo
+// inox + cáp bện, vòng lá tản nhiệt đen lọt bên trong vành inox dưới (to hơn).
+// Tâm x = 100. Hình trụ = dải giữa 2 cung elip phía trước + mặt elip phía trên.
+// -------------------------------------------------------------------------
+const CX = 100;
+// Mặt bên hình trụ: từ cung dưới của elip trên tới cung dưới của elip dưới
+const cylSide = (rx: number, ry: number, yTop: number, yBot: number) =>
+  `M${CX - rx},${yTop} L${CX - rx},${yBot} A${rx},${ry} 0 0 0 ${CX + rx},${yBot} ` +
+  `L${CX + rx},${yTop} A${rx},${ry} 0 0 1 ${CX - rx},${yTop} Z`;
+
+// Kích thước (đơn vị viewBox)
+const TOP = { rx: 58, ry: 13, y: 70, h: 13 };      // nắp trên
+const FIN = { rx: 57, ry: 13, y: 83, h: 30 };      // vòng lá tản nhiệt đen
+const RING = { rx: 74, ry: 17, y: 104, h: 26 };    // vành inox dưới
+const RING_IN = { rx: 67, ry: 14.5 };              // miệng trong của vành dưới
+
+function StainlessLamp({ lit, color, glow }: { lit: boolean; color: string; glow: number }) {
+  const ringBot = RING.y + RING.h;
+  return (
+    <svg
+      viewBox="0 0 200 152"
+      className="block w-[150px] h-auto"
+      style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.55))' }}
+      aria-label="Mô phỏng đèn treo inox"
+    >
+      <defs>
+        {/* Inox xước - mặt bên hình trụ (sáng lệch trái, tối hai mép) */}
+        <linearGradient id="ss-side" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#5d5d63" />
+          <stop offset="0.1" stopColor="#9b9ba1" />
+          <stop offset="0.28" stopColor="#e9e9ec" />
+          <stop offset="0.4" stopColor="#d0d0d4" />
+          <stop offset="0.6" stopColor="#9a9aa0" />
+          <stop offset="0.8" stopColor="#cfcfd3" />
+          <stop offset="1" stopColor="#66666c" />
+        </linearGradient>
+        {/* Mặt trên nắp: vệt sáng chéo kiểu xước tròn */}
+        <linearGradient id="ss-top" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a9a9ae" />
+          <stop offset="0.3" stopColor="#f3f3f5" />
+          <stop offset="0.5" stopColor="#a2a2a8" />
+          <stop offset="0.72" stopColor="#e6e6e9" />
+          <stop offset="1" stopColor="#8e8e94" />
+        </linearGradient>
+        <radialGradient id="ss-top-shine" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        {/* Mép vành dưới nhìn từ trên */}
+        <linearGradient id="ss-rim" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#8a8a90" />
+          <stop offset="0.35" stopColor="#f1f1f3" />
+          <stop offset="0.7" stopColor="#b3b3b8" />
+          <stop offset="1" stopColor="#7c7c82" />
+        </linearGradient>
+        {/* Lá tản nhiệt */}
+        <pattern id="ss-fins" width="4.6" height="10" patternUnits="userSpaceOnUse">
+          <rect width="4.6" height="10" fill="#0c0c0e" />
+          <rect x="0" width="1.5" height="10" fill="#3b3b42" />
+        </pattern>
+        <linearGradient id="ss-fin-shade" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity="0.8" />
+          <stop offset="0.3" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.7" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.8" />
+        </linearGradient>
+        <linearGradient id="ss-cable" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#6b6b72" />
+          <stop offset="0.5" stopColor="#d9d9dd" />
+          <stop offset="1" stopColor="#6b6b72" />
+        </linearGradient>
+        <filter id="ss-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
+
+      {/* Ánh sáng hắt ra dưới đáy đèn */}
+      {lit && (
+        <ellipse
+          cx={CX} cy={ringBot + 8} rx={RING.rx} ry={RING.ry}
+          fill={color} opacity={glow} filter="url(#ss-blur)"
+        />
+      )}
+
+      {/* Cáp bện */}
+      <rect x={CX - 1.2} y="0" width="2.4" height="44" fill="url(#ss-cable)" />
+      <line x1={CX} y1="0" x2={CX} y2="44" stroke="#4a4a50" strokeWidth="2.4" strokeDasharray="0.8 1.6" opacity="0.6" />
+
+      {/* --- VÀNH DƯỚI: mặt trên (mép inox + miệng tối bên trong) --- */}
+      <ellipse cx={CX} cy={RING.y} rx={RING.rx} ry={RING.ry} fill="url(#ss-rim)" />
+      <ellipse cx={CX} cy={RING.y + 0.8} rx={RING_IN.rx} ry={RING_IN.ry} fill="#09090b" />
+
+      {/* --- VÒNG LÁ TẢN NHIỆT ĐEN (lọt vào trong vành dưới) --- */}
+      <path d={cylSide(FIN.rx, FIN.ry, FIN.y, FIN.y + FIN.h)} fill="url(#ss-fins)" />
+      <path d={cylSide(FIN.rx, FIN.ry, FIN.y, FIN.y + FIN.h)} fill="url(#ss-fin-shade)" />
+
+      {/* Nửa trước mép vành dưới che chân lá tản nhiệt */}
+      <path
+        d={`M${CX - RING.rx},${RING.y} A${RING.rx},${RING.ry} 0 0 0 ${CX + RING.rx},${RING.y} ` +
+           `L${CX + RING_IN.rx},${RING.y + 0.8} A${RING_IN.rx},${RING_IN.ry} 0 0 1 ${CX - RING_IN.rx},${RING.y + 0.8} Z`}
+        fill="url(#ss-rim)"
+      />
+      {/* Mặt bên vành dưới */}
+      <path d={cylSide(RING.rx, RING.ry, RING.y, ringBot)} fill="url(#ss-side)" />
+      {/* Ánh màu đèn hắt lên mép đáy vành */}
+      {lit && (
+        <path
+          d={`M${CX - RING.rx},${ringBot - 3} A${RING.rx},${RING.ry} 0 0 0 ${CX + RING.rx},${ringBot - 3}`}
+          fill="none" stroke={color} strokeWidth="3" opacity={0.45 * glow}
+        />
+      )}
+
+      {/* --- NẮP TRÊN --- */}
+      <path d={cylSide(TOP.rx, TOP.ry, TOP.y, TOP.y + TOP.h)} fill="url(#ss-side)" />
+      <ellipse cx={CX} cy={TOP.y} rx={TOP.rx} ry={TOP.ry} fill="url(#ss-top)" />
+      <ellipse cx={CX} cy={TOP.y} rx={TOP.rx * 0.75} ry={TOP.ry * 0.75} fill="url(#ss-top-shine)" />
+
+      {/* Trụ treo inox (vẽ sau nắp để nằm đè lên mặt nắp) */}
+      <path d={cylSide(6.5, 1.8, 40, TOP.y)} fill="url(#ss-side)" />
+      <ellipse cx={CX} cy="40" rx="6.5" ry="1.8" fill="#e4e4e7" />
+      <ellipse cx={CX} cy={TOP.y} rx="6.5" ry="1.8" fill="#000" opacity="0.18" />
+    </svg>
+  );
+}
 
 export function FixtureVisualizer({
   power,
@@ -36,7 +155,7 @@ export function FixtureVisualizer({
   children,
 }: FixtureVisualizerProps) {
   const isLampOn = power === 1 && bri > 0;
-  const { cssColor, cssGlow, hex, intensityPercent } = getFixtureColorCSS(r, g, b, cw, bri, power);
+  const { cssColor, hex, intensityPercent } = getFixtureColorCSS(r, g, b, cw, bri, power);
   const lightOpacity = Math.max(0.3, (bri / 100) * 0.8);
 
   return (
@@ -57,7 +176,7 @@ export function FixtureVisualizer({
               )}
             </h2>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Mô phỏng đèn treo nhôm CNC thực tế
+              Mô phỏng đèn treo inox thực tế
             </p>
           </div>
         </div>
@@ -96,86 +215,17 @@ export function FixtureVisualizer({
         )}
 
         <div className="relative z-10 flex flex-col items-center w-full">
-          {/* 1 DÂY CÁP TREO THẲNG */}
-          <div
-            className="w-[1.5px] h-10"
-            style={{ background: 'linear-gradient(180deg, #3f3f46 0%, #d4d4d8 100%)' }}
-          />
-
-          {/* KHÓA DÂY */}
-          <div
-            className="w-2 h-2.5 rounded-[2px] border border-zinc-500/60"
-            style={{ background: METAL_SIDE, boxShadow: '0 1px 3px rgba(0,0,0,0.7)' }}
-          />
-          {/* TRỤ TREO */}
-          <div
-            className="w-1.5 h-3 rounded-t-sm"
-            style={{ background: `${METAL_SHADE}, ${METAL_SIDE}` }}
-          />
-
-          {/* NẮP NHÔM TRÊN */}
-          <div
-            className="w-[92px] h-2 rounded-t-[3px] rounded-b-[2px] border border-zinc-400/30"
-            style={{
-              background: `${METAL_SHADE}, ${METAL_SIDE}`,
-              boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
-            }}
-          />
-
-          {/* VÒNG TẢN NHIỆT (LÁ NHÔM ĐEN) - bằng nắp trên, nhỏ hơn vành dưới */}
-          <div
-            className="relative w-[92px] h-3 overflow-hidden"
-            style={{
-              background:
-                'repeating-linear-gradient(90deg, #09090b 0px, #09090b 3px, #3f3f46 3px, #3f3f46 4px)',
-            }}
-          >
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0) 75%, rgba(0,0,0,0.75) 100%), linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.5) 100%)',
-              }}
-            />
-          </div>
-
-          {/* VÀNH NHÔM DƯỚI (to hơn) + LOGO CITO */}
-          <div
-            className="relative w-[108px] h-5 rounded-[3px] border border-zinc-400/30 flex items-center"
-            style={{
-              background: `${METAL_SHADE}, ${METAL_SIDE}`,
-              boxShadow: isLampOn
-                ? `0 8px 16px -6px ${cssColor}, 0 3px 8px rgba(0,0,0,0.7)`
-                : '0 4px 10px rgba(0,0,0,0.7)',
-            }}
-          >
-            {/* Đường vát mép giữa vành */}
-            <div className="absolute left-0 right-0 top-[45%] h-px bg-black/20" />
-            <span
-              className="absolute left-[30%] top-1/2 -translate-y-1/2 px-0.5 text-[5px] leading-[7px] font-bold tracking-[0.15em] text-zinc-600 border border-zinc-500/60 rounded-[2px]"
-              style={{ textShadow: '0 1px 0 rgba(255,255,255,0.6)' }}
-            >
-              CITO
-            </span>
-          </div>
-
-          {/* MẶT KÍNH PHÁT SÁNG Ở ĐÁY ĐÈN */}
-          <div
-            className="-mt-[2px] w-[100px] h-1 rounded-[50%] transition-all duration-300"
-            style={{
-              backgroundColor: isLampOn ? cssColor : '#1e1f26',
-              boxShadow: isLampOn ? cssGlow : 'inset 0 0 4px rgba(0,0,0,0.8)',
-            }}
-          />
+          {/* ĐÈN INOX (SVG, nhìn chéo từ trên xuống như ảnh sản phẩm) */}
+          <StainlessLamp lit={isLampOn} color={cssColor} glow={lightOpacity} />
 
           {/* CHÙM SÁNG CHIẾU XUỐNG */}
-          <div className="relative w-full h-28 pointer-events-none">
+          <div className="relative w-full h-28 -mt-3 pointer-events-none">
             {isLampOn ? (
               <>
                 <div
                   className="absolute inset-x-0 top-0 h-full blur-md transition-all duration-300"
                   style={{
-                    clipPath: 'polygon(calc(50% - 50px) 0%, calc(50% + 50px) 0%, 90% 100%, 10% 100%)',
+                    clipPath: 'polygon(calc(50% - 50px) 0%, calc(50% + 50px) 0%, 92% 100%, 8% 100%)',
                     background: `linear-gradient(to bottom, ${cssColor}, transparent 95%)`,
                     opacity: lightOpacity * 0.7,
                   }}
