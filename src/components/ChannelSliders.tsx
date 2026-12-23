@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import type { PointerEvent as RPointerEvent, MouseEvent as RMouseEvent } from 'react';
 import { Palette, RotateCcw, Power, Copy, Check, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import { getChannelHex, hexToRgbPercent, hueToRgbPercent } from '../utils/colorUtils';
 
@@ -20,6 +21,7 @@ interface ChannelSlidersProps {
 interface SingleChannelConfig {
   key: 'r' | 'g' | 'b' | 'cw';
   label: string;
+  short: string;
   subLabel: string;
   accentClass: string;
   dotClass: string;
@@ -56,6 +58,7 @@ export function ChannelSliders({
     {
       key: 'r',
       label: 'Màu Đỏ',
+      short: 'Đỏ',
       subLabel: 'Ánh sáng đỏ',
       accentClass: 'accent-red-500',
       dotClass: 'bg-red-500 shadow-xs shadow-red-500/50',
@@ -67,6 +70,7 @@ export function ChannelSliders({
     {
       key: 'g',
       label: 'Màu Xanh Lá',
+      short: 'Xanh lá',
       subLabel: 'Ánh sáng xanh lá',
       accentClass: 'accent-emerald-500',
       dotClass: 'bg-emerald-500 shadow-xs shadow-emerald-500/50',
@@ -78,6 +82,7 @@ export function ChannelSliders({
     {
       key: 'b',
       label: 'Màu Xanh Dương',
+      short: 'Xanh dương',
       subLabel: 'Ánh sáng xanh dương',
       accentClass: 'accent-blue-500',
       dotClass: 'bg-blue-500 shadow-xs shadow-blue-500/50',
@@ -89,6 +94,7 @@ export function ChannelSliders({
     {
       key: 'cw',
       label: 'Màu Trắng',
+      short: 'Trắng',
       subLabel: 'Ánh sáng trắng',
       accentClass: 'accent-white',
       dotClass: 'bg-white border border-zinc-400 dark:border-zinc-300 shadow-xs',
@@ -157,6 +163,46 @@ export function ChannelSliders({
     onChannelChange(channel, next);
   };
 
+  // --- Nút -/+ (bản gọn): bấm = 5% (giống remote), GIỮ = chạy liên tục ---
+  const STEP = 5;
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
+  const holdTimer = useRef<number | null>(null);
+  const stopHold = () => {
+    if (holdTimer.current !== null) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  };
+  const startHold = (channel: 'r' | 'g' | 'b' | 'cw', delta: number) => {
+    stopHold();
+    const tick = (delay: number) => {
+      const cur = valuesRef.current[channel];
+      const next = Math.max(0, Math.min(100, cur + delta));
+      if (next === cur) return;
+      onChannelChange(channel, next);
+      holdTimer.current = window.setTimeout(() => tick(150), delay);
+    };
+    tick(400); // bước đầu ngay, giữ quá 0.4s thì chạy liên tục
+  };
+  useEffect(() => stopHold, []);
+
+  const holdProps = (channel: 'r' | 'g' | 'b' | 'cw', delta: number) => ({
+    type: 'button' as const,
+    onPointerDown: (e: RPointerEvent) => {
+      e.preventDefault();
+      startHold(channel, delta);
+    },
+    onPointerUp: stopHold,
+    onPointerLeave: stopHold,
+    onPointerCancel: stopHold,
+    onContextMenu: (e: RMouseEvent) => e.preventDefault(),
+    // Bàn phím (Enter/Space) không có pointer -> bước 1 lần
+    onClick: (e: RMouseEvent) => {
+      if (e.detail === 0) handleStep(channel, delta);
+    },
+  });
+
   // Nút Bật/Tắt nguồn & Đặt nhanh
   const quickActions = (
         <div className="flex items-center gap-2 flex-wrap">
@@ -202,6 +248,156 @@ export function ChannelSliders({
           </button>
         </div>
   );
+
+  // ===================== BẢN GỌN (nhúng dưới mô phỏng đèn) =====================
+  if (embedded) {
+    const stepBtn =
+      'w-7 h-7 shrink-0 rounded-lg flex items-center justify-center text-base font-bold leading-none select-none touch-manipulation ' +
+      'bg-white/90 dark:bg-zinc-900/90 text-zinc-700 dark:text-zinc-200 border border-zinc-200/80 dark:border-white/[0.08] ' +
+      'active:scale-90 transition-all cursor-pointer disabled:opacity-30';
+    const quickBtn =
+      'flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer active:scale-95';
+    return (
+      <div className="space-y-2">
+        {/* Mã màu + dải màu + sao chép: 1 dòng */}
+        <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07]">
+          <div
+            className="relative shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border border-zinc-300/80 dark:border-white/[0.1] bg-white/90 dark:bg-zinc-900/90 cursor-pointer"
+            title="Bấm để mở bảng chọn màu tự do"
+          >
+            <span
+              className="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/30 shrink-0"
+              style={{ backgroundColor: currentHex }}
+            />
+            <span className="font-mono text-[11px] font-bold text-zinc-900 dark:text-zinc-100">{currentHex}</span>
+            <input
+              id="native-color-picker-input"
+              type="color"
+              value={currentHex.length === 7 ? currentHex : '#CC801A'}
+              onChange={(e) => applyHexColor(e.target.value)}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              title="Chọn màu tự do"
+            />
+          </div>
+          <input
+            id="hue-spectrum-bar"
+            type="range"
+            min="0"
+            max="360"
+            step="1"
+            value={hueValue}
+            onChange={(e) => handleHueBarChange(parseInt(e.target.value, 10))}
+            className="flex-1 min-w-0 h-5 rounded-lg appearance-none cursor-pointer border border-zinc-300/80 dark:border-white/20 focus:outline-hidden"
+            style={{
+              background:
+                'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
+            }}
+            title="Chạm hoặc kéo để đổi màu"
+          />
+          <button
+            id="copy-hex-btn"
+            onClick={handleCopyHex}
+            className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.08] cursor-pointer active:scale-90"
+            title="Sao chép mã màu"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
+          </button>
+        </div>
+
+        {/* 4 kênh: mỗi kênh 1 dòng */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+          {channels.map((ch) => {
+            const val = values[ch.key];
+            return (
+              <div
+                key={ch.key}
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07]"
+              >
+                <span className="flex items-center gap-1.5 w-[70px] shrink-0">
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${ch.dotClass}`} />
+                  <span className={`text-[11px] font-bold truncate ${ch.textColor}`}>{ch.short}</span>
+                </span>
+                <button {...holdProps(ch.key, -STEP)} id={`ch-${ch.key}-minus`} disabled={val <= 0} className={stepBtn} title={`Giảm ${ch.label} (giữ để giảm liên tục)`}>
+                  −
+                </button>
+                <input
+                  id={`slider-ch-${ch.key}`}
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={val}
+                  onChange={(e) => onChannelChange(ch.key, Math.round(parseInt(e.target.value, 10)))}
+                  className={`flex-1 min-w-0 h-2 rounded-lg appearance-none cursor-pointer ${ch.accentClass} focus:outline-hidden border border-zinc-300/80 dark:border-white/20`}
+                  style={{ background: ch.gradientTrack(val) }}
+                />
+                <button {...holdProps(ch.key, STEP)} id={`ch-${ch.key}-plus`} disabled={val >= 100} className={stepBtn} title={`Tăng ${ch.label} (giữ để tăng liên tục)`}>
+                  +
+                </button>
+                <input
+                  id={`input-ch-${ch.key}`}
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={val}
+                  onChange={(e) => {
+                    const num = parseInt(e.target.value, 10);
+                    if (!isNaN(num)) onChannelChange(ch.key, Math.max(0, Math.min(100, Math.round(num))));
+                  }}
+                  className="w-10 shrink-0 text-right px-1 py-0.5 text-[11px] font-mono font-bold rounded-md bg-white/90 dark:bg-zinc-900/80 text-zinc-900 dark:text-zinc-100 border border-zinc-300/80 dark:border-white/[0.1] focus:outline-hidden focus:ring-1 focus:ring-cyan-500"
+                  title={`${ch.label} (%)`}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Nút nhanh: 1 dòng */}
+        <div className="flex items-center gap-1.5">
+          {onTogglePower && (
+            <button
+              id="channel-power-toggle"
+              onClick={onTogglePower}
+              className={`${quickBtn} flex-1 ${
+                power === 1
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  : 'bg-zinc-200/90 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-400 border border-zinc-300 dark:border-white/[0.1]'
+              }`}
+              title={power === 1 ? 'Đèn đang BẬT - Nhấn để TẮT' : 'Đèn đang TẮT - Nhấn để BẬT'}
+            >
+              <Power className="w-3.5 h-3.5" />
+              {power === 1 ? 'Bật nguồn' : 'Tắt nguồn'}
+            </button>
+          )}
+          <button
+            id="channels-default-90"
+            onClick={() => handleSetAll(90)}
+            className={`${quickBtn} flex-1 bg-gradient-to-r from-cyan-500 to-blue-500 text-white`}
+            title="Trắng 90% (độ sáng 100%)"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Mặc định 90%
+          </button>
+          <button
+            id="channels-all-zero"
+            onClick={() => handleSetAll(0)}
+            className={`${quickBtn} bg-zinc-100/90 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 border border-zinc-200/80 dark:border-white/[0.08]`}
+          >
+            0%
+          </button>
+          <button
+            id="channels-all-full"
+            onClick={() => handleSetAll(100)}
+            className={`${quickBtn} bg-zinc-100/90 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 border border-zinc-200/80 dark:border-white/[0.08]`}
+          >
+            100%
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
