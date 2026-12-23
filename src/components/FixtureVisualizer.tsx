@@ -13,6 +13,13 @@ interface FixtureVisualizerProps {
   onTogglePower?: () => void;
 }
 
+// Vân nhôm phay CNC nhìn ngang: sáng ở giữa-trái, tối dần hai mép (hình trụ)
+const METAL_SIDE =
+  'linear-gradient(90deg, #5f5f66 0%, #a1a1aa 10%, #e4e4e7 24%, #fafafa 32%, #c4c4c9 48%, #8f8f97 66%, #d4d4d8 82%, #6b6b72 100%)';
+// Đổ bóng trên/dưới cho cảm giác khối
+const METAL_SHADE =
+  'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.35) 100%)';
+
 export function FixtureVisualizer({
   power,
   r,
@@ -26,72 +33,7 @@ export function FixtureVisualizer({
 }: FixtureVisualizerProps) {
   const isLampOn = power === 1 && bri > 0;
   const { cssColor, cssGlow, hex, intensityPercent } = getFixtureColorCSS(r, g, b, cw, bri, power);
-
-  // Tính toán 32 lỗ tản nhiệt CNC và 4 ốc vít định vị chuẩn theo ảnh đèn thực tế
-  // 4 ốc ở các góc lệch ~25°, 115°, 205°, 295°
-  const screwAngles = [25, 115, 205, 295];
-  const totalSlots = 36;
-  const outerElements = Array.from({ length: totalSlots }, (_, i) => {
-    const angle = (i * 360) / totalSlots;
-    // Kiểm tra xem góc này có gần ốc vít hay không (sai số < 5 độ)
-    const isScrew = screwAngles.some((sa) => Math.abs(sa - angle) < 5);
-    return { index: i, angle, isScrew };
-  });
-
-  // Mảng vị trí các mắt LED bên trong mặt kính khuếch tán tròn:
-  // - 1 chíp trung tâm
-  // - 6 chíp vòng trong (bán kính r = 32px)
-  // - 12 chíp vòng ngoài (bán kính r = 58px)
-  const innerLedRing = Array.from({ length: 6 }, (_, i) => ({
-    angle: (i * 360) / 6,
-    type: i % 4, // 0: R, 1: G, 2: B, 3: CW
-    dist: 32,
-  }));
-
-  const outerLedRing = Array.from({ length: 12 }, (_, i) => ({
-    angle: (i * 360) / 12 + 15,
-    type: (i + 1) % 4,
-    dist: 58,
-  }));
-
-  // Helper tính màu cho từng mắt LED
-  const getDiodeColor = (type: number) => {
-    if (!isLampOn) return { bg: '#2b2c34', glow: 'none', op: 0.25 };
-    if (type === 0) {
-      // Đỏ (R)
-      const op = Math.max(0.15, r / 100);
-      return {
-        bg: '#ff3b30',
-        glow: r > 0 ? `0 0 8px #ff3b30, 0 0 14px rgba(255, 59, 48, ${op})` : 'none',
-        op,
-      };
-    }
-    if (type === 1) {
-      // Xanh lá (G)
-      const op = Math.max(0.15, g / 100);
-      return {
-        bg: '#34c759',
-        glow: g > 0 ? `0 0 8px #34c759, 0 0 14px rgba(52, 199, 89, ${op})` : 'none',
-        op,
-      };
-    }
-    if (type === 2) {
-      // Xanh dương (B)
-      const op = Math.max(0.15, b / 100);
-      return {
-        bg: '#007aff',
-        glow: b > 0 ? `0 0 8px #007aff, 0 0 14px rgba(0, 122, 255, ${op})` : 'none',
-        op,
-      };
-    }
-    // Trắng lạnh (CW)
-    const op = Math.max(0.15, cw / 100);
-    return {
-      bg: '#f8fafc',
-      glow: cw > 0 ? `0 0 10px #ffffff, 0 0 18px rgba(255, 255, 255, ${op})` : 'none',
-      op,
-    };
-  };
+  const lightOpacity = Math.max(0.3, (bri / 100) * 0.8);
 
   return (
     <div className="backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-3xl p-4 sm:p-5 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all overflow-hidden relative">
@@ -111,7 +53,7 @@ export function FixtureVisualizer({
               )}
             </h2>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Mô phỏng quang phổ theo thiết kế đèn tròn CNC thực tế
+              Mô phỏng đèn treo nhôm CNC thực tế
             </p>
           </div>
         </div>
@@ -136,214 +78,123 @@ export function FixtureVisualizer({
         </div>
       </div>
 
-      {/* KHUNG MÔ PHỎNG QUANG HỌC CHÍNH */}
-      <div className="relative rounded-2xl bg-zinc-950 p-4 sm:p-6 overflow-hidden border border-zinc-800/80 shadow-inner flex flex-col items-center justify-center min-h-[290px] select-none">
-        {/* Nền đêm sâu thẳm */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-zinc-900/60 via-zinc-950 to-black pointer-events-none" />
+      {/* KHUNG MÔ PHỎNG ĐÈN TREO */}
+      <div className="relative rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800/80 shadow-inner flex flex-col items-center min-h-[320px] select-none">
+        {/* Nền đêm */}
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_var(--tw-gradient-stops))] from-zinc-900/70 via-zinc-950 to-black pointer-events-none" />
 
-        {/* Quầng sáng quang phổ tỏa rộng trong không gian */}
+        {/* Quầng sáng tỏa quanh đèn */}
         {isLampOn && (
           <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 sm:w-84 h-72 sm:h-84 rounded-full blur-3xl pointer-events-none transition-all duration-500"
-            style={{
-              backgroundColor: cssColor,
-              opacity: Math.max(0.2, (bri / 100) * 0.75),
-            }}
+            className="absolute left-1/2 top-[150px] -translate-x-1/2 w-80 h-56 rounded-full blur-3xl pointer-events-none transition-all duration-500"
+            style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.45 }}
           />
         )}
 
-        {/* MÔ PHỎNG ĐÈN TRÒN NHÔM CNC (CHI TIẾT CHUẨN ĐỒ HỌA) */}
-        <div className="relative z-10 flex flex-col items-center w-full max-w-sm mx-auto">
-            {/* THÂN ĐÈN TRÒN CNC */}
-            <div className="relative w-56 h-56 sm:w-60 sm:h-60 rounded-full flex items-center justify-center transition-transform duration-300">
-              {/* Bóng đổ vật lý và vầng sáng phía sau */}
-              <div
-                className="absolute inset-0 rounded-full transition-all duration-300"
-                style={{
-                  boxShadow: isLampOn
-                    ? `${cssGlow}, 0 20px 50px rgba(0,0,0,0.8)`
-                    : '0 20px 40px rgba(0,0,0,0.8)',
-                }}
-              />
+        <div className="relative z-10 flex flex-col items-center w-full">
+          {/* 2 DÂY CÁP TREO CHỮ V */}
+          <svg width="200" height="78" viewBox="0 0 200 78" className="block" aria-hidden="true">
+            <defs>
+              <linearGradient id="cable" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#52525b" />
+                <stop offset="100%" stopColor="#d4d4d8" />
+              </linearGradient>
+            </defs>
+            <line x1="52" y1="0" x2="97" y2="72" stroke="url(#cable)" strokeWidth="1.6" />
+            <line x1="148" y1="0" x2="103" y2="72" stroke="url(#cable)" strokeWidth="1.6" />
+          </svg>
 
-              {/* VỎ NHÔM NGOÀI CÙNG (BEZEL) - HIỆU ỨNG KIM LOẠI PHAY CNC */}
-              <div
-                className="absolute inset-0 rounded-full border border-zinc-400/30 p-2 sm:p-2.5 shadow-2xl flex items-center justify-center"
-                style={{
-                  background:
-                    'conic-gradient(from 45deg, #a1a1aa 0deg, #e4e4e7 60deg, #71717a 120deg, #d4d4d8 180deg, #52525b 240deg, #e4e4e7 300deg, #a1a1aa 360deg)',
-                  boxShadow:
-                    'inset 0 2px 4px rgba(255,255,255,0.7), inset 0 -2px 5px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.9)',
-                }}
-              >
-                {/* VÒNG LỖ TẢN NHIỆT CNC & 4 ỐC VÍT ĐỊNH VỊ CHÍNH XÁC */}
-                <div className="absolute inset-0 pointer-events-none">
-                  {outerElements.map((elem) => {
-                    const radius = 98; // Bán kính đặt lỗ/ốc
-                    const rad = (elem.angle * Math.PI) / 180;
-                    // Tọa độ tính từ tâm (100% / 2 = 50%)
-                    const xPercent = 50 + (radius / 112) * 50 * Math.cos(rad);
-                    const yPercent = 50 + (radius / 112) * 50 * Math.sin(rad);
+          {/* KHÓA DÂY */}
+          <div
+            className="-mt-2 w-3.5 h-4 rounded-[3px] border border-zinc-500/60"
+            style={{ background: METAL_SIDE, boxShadow: '0 1px 3px rgba(0,0,0,0.7)' }}
+          />
+          {/* TRỤ TREO */}
+          <div
+            className="w-3 h-7 rounded-t-sm"
+            style={{ background: `${METAL_SHADE}, ${METAL_SIDE}` }}
+          />
 
-                    if (elem.isScrew) {
-                      // 4 Ốc vít bắt mặt đèn (đầu bake 4 cạnh chìm)
-                      return (
-                        <div
-                          key={elem.index}
-                          className="absolute w-2.5 h-2.5 sm:w-3 sm:h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-300 border border-zinc-500 shadow-inner flex items-center justify-center"
-                          style={{
-                            left: `${xPercent}%`,
-                            top: `${yPercent}%`,
-                            boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.6), 0 1px 1px rgba(255,255,255,0.6)',
-                          }}
-                          title="Ốc siết mặt đèn CNC"
-                        >
-                          {/* Rãnh chữ thập của ốc vít */}
-                          <div className="relative w-1.5 h-1.5">
-                            <div className="absolute top-1/2 left-0 w-full h-[1px] -translate-y-1/2 bg-zinc-700" />
-                            <div className="absolute top-0 left-1/2 w-[1px] h-full -translate-x-1/2 bg-zinc-700" />
-                          </div>
-                        </div>
-                      );
-                    }
+          {/* NẮP NHÔM TRÊN */}
+          <div
+            className="w-[176px] h-4 rounded-t-[6px] rounded-b-[2px] border border-zinc-400/30"
+            style={{
+              background: `${METAL_SHADE}, ${METAL_SIDE}`,
+              boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
+            }}
+          />
 
-                    // Lỗ tản nhiệt CNC tròn quanh viền
-                    return (
-                      <div
-                        key={elem.index}
-                        className="absolute w-2 h-2 sm:w-2.5 sm:h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-950 border border-zinc-700/60"
-                        style={{
-                          left: `${xPercent}%`,
-                          top: `${yPercent}%`,
-                          boxShadow: 'inset 0 2px 3px rgba(0,0,0,0.9), 0 0.5px 1px rgba(255,255,255,0.4)',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* VÒNG BẬC NHÔM TRONG (INNER STEPPED RIM) */}
-                <div
-                  className="w-full h-full rounded-full p-2.5 sm:p-3 flex items-center justify-center border border-zinc-500/50"
-                  style={{
-                    background:
-                      'radial-gradient(circle, #52525b 0%, #71717a 70%, #3f3f46 100%)',
-                    boxShadow: 'inset 0 3px 6px rgba(0,0,0,0.8), 0 1px 2px rgba(255,255,255,0.5)',
-                  }}
-                >
-                  {/* MẶT KÍNH KHUẾCH TÁN QUANG HỌC TRÒN (FROSTED DIFFUSER LENS) */}
-                  <div
-                    className="relative w-full h-full rounded-full overflow-hidden flex items-center justify-center transition-all duration-300"
-                    style={{
-                      backgroundColor: isLampOn ? cssColor : '#1e1f26',
-                      boxShadow: isLampOn
-                        ? `inset 0 0 25px rgba(255,255,255,0.7), 0 0 20px ${cssColor}`
-                        : 'inset 0 0 15px rgba(0,0,0,0.7)',
-                    }}
-                  >
-                    {/* Hạt sương khuếch tán bề mặt mica mờ */}
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_transparent_40%,_rgba(0,0,0,0.35)_100%)] pointer-events-none" />
-
-                    {/* Vệt phản xạ ánh sáng trên mặt kính cong (Glass specular sheen) */}
-                    <div
-                      className="absolute top-2 left-4 w-3/4 h-8 rounded-full pointer-events-none transition-opacity duration-300"
-                      style={{
-                        background:
-                          'linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 100%)',
-                        transform: 'rotate(-20deg)',
-                      }}
-                    />
-
-                    {/* MẢNG CHÍP LED (MULTI-CHIP LED CLUSTER) BÊN DƯỚI LỚP KÍNH */}
-                    <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
-                      {/* Chùm LED trung tâm */}
-                      <div className="absolute flex items-center justify-center">
-                        <div
-                          className="w-3.5 h-3.5 rounded-full transition-all duration-300"
-                          style={{
-                            backgroundColor: isLampOn ? '#ffffff' : '#383a45',
-                            opacity: isLampOn ? Math.max(0.4, bri / 100) : 0.2,
-                            boxShadow: isLampOn ? '0 0 14px #ffffff, 0 0 22px #ffffff' : 'none',
-                          }}
-                        />
-                      </div>
-
-                      {/* Vòng 6 LED bên trong */}
-                      {innerLedRing.map((led, idx) => {
-                        const rad = (led.angle * Math.PI) / 180;
-                        const x = Math.cos(rad) * led.dist;
-                        const y = Math.sin(rad) * led.dist;
-                        const diode = getDiodeColor(led.type);
-
-                        return (
-                          <div
-                            key={`inner-${idx}`}
-                            className="absolute w-2 h-2 rounded-full transition-all duration-300"
-                            style={{
-                              transform: `translate(${x}px, ${y}px)`,
-                              backgroundColor: diode.bg,
-                              opacity: diode.op,
-                              boxShadow: diode.glow,
-                            }}
-                          />
-                        );
-                      })}
-
-                      {/* Vòng 12 LED bên ngoài */}
-                      {outerLedRing.map((led, idx) => {
-                        const rad = (led.angle * Math.PI) / 180;
-                        const x = Math.cos(rad) * led.dist;
-                        const y = Math.sin(rad) * led.dist;
-                        const diode = getDiodeColor(led.type);
-
-                        return (
-                          <div
-                            key={`outer-${idx}`}
-                            className="absolute w-2 h-2 rounded-full transition-all duration-300"
-                            style={{
-                              transform: `translate(${x}px, ${y}px)`,
-                              backgroundColor: diode.bg,
-                              opacity: diode.op,
-                              boxShadow: diode.glow,
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* CHÙM ÁNH SÁNG CHIẾU TỎA NÓN (VOLUMETRIC SPOTLIGHT BEAM) */}
-            <div className="relative w-full h-16 sm:h-20 overflow-hidden pointer-events-none mt-2">
-              {isLampOn ? (
-                <>
-                  {/* Chùm sáng nón hình thang mờ dịu */}
-                  <div
-                    className="w-full h-full transition-all duration-300 blur-md"
-                    style={{
-                      clipPath: 'polygon(30% 0%, 70% 0%, 95% 100%, 5% 100%)',
-                      background: `linear-gradient(to bottom, ${cssColor}, transparent)`,
-                      opacity: Math.max(0.3, (bri / 100) * 0.7),
-                    }}
-                  />
-                  {/* Vùng phản chiếu bề mặt bên dưới */}
-                  <div
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/4 h-3 rounded-full blur-md transition-all duration-300"
-                    style={{
-                      backgroundColor: cssColor,
-                      opacity: Math.max(0.2, (bri / 100) * 0.6),
-                    }}
-                  />
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">
-                  Đèn đang tắt
-                </div>
-              )}
-            </div>
+          {/* VÒNG TẢN NHIỆT (LÁ NHÔM ĐEN) */}
+          <div
+            className="relative w-[166px] h-6 overflow-hidden"
+            style={{
+              background:
+                'repeating-linear-gradient(90deg, #09090b 0px, #09090b 3px, #3f3f46 3px, #3f3f46 4px)',
+            }}
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0) 75%, rgba(0,0,0,0.75) 100%), linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.5) 100%)',
+              }}
+            />
           </div>
+
+          {/* VÀNH NHÔM DƯỚI (to hơn) + LOGO CITO */}
+          <div
+            className="relative w-[236px] h-9 rounded-[6px] border border-zinc-400/30 flex items-center"
+            style={{
+              background: `${METAL_SHADE}, ${METAL_SIDE}`,
+              boxShadow: isLampOn
+                ? `0 10px 22px -6px ${cssColor}, 0 4px 10px rgba(0,0,0,0.7)`
+                : '0 4px 10px rgba(0,0,0,0.7)',
+            }}
+          >
+            {/* Đường vát mép giữa vành */}
+            <div className="absolute left-0 right-0 top-[45%] h-px bg-black/20" />
+            <span
+              className="absolute left-[30%] top-1/2 -translate-y-1/2 px-1 text-[8px] font-bold tracking-[0.15em] text-zinc-600 border border-zinc-500/60 rounded-[2px]"
+              style={{ textShadow: '0 1px 0 rgba(255,255,255,0.6)' }}
+            >
+              CITO
+            </span>
+          </div>
+
+          {/* MẶT KÍNH PHÁT SÁNG Ở ĐÁY ĐÈN */}
+          <div
+            className="-mt-[3px] w-[220px] h-2.5 rounded-[50%] transition-all duration-300"
+            style={{
+              backgroundColor: isLampOn ? cssColor : '#1e1f26',
+              boxShadow: isLampOn ? cssGlow : 'inset 0 0 4px rgba(0,0,0,0.8)',
+            }}
+          />
+
+          {/* CHÙM SÁNG CHIẾU XUỐNG */}
+          <div className="relative w-full h-28 sm:h-32 pointer-events-none">
+            {isLampOn ? (
+              <>
+                <div
+                  className="absolute inset-x-0 top-0 h-full blur-md transition-all duration-300"
+                  style={{
+                    clipPath: 'polygon(calc(50% - 110px) 0%, calc(50% + 110px) 0%, 100% 100%, 0% 100%)',
+                    background: `linear-gradient(to bottom, ${cssColor}, transparent 92%)`,
+                    opacity: lightOpacity * 0.7,
+                  }}
+                />
+                {/* Vũng sáng trên mặt nước / mặt bàn */}
+                <div
+                  className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4/5 h-4 rounded-[50%] blur-md transition-all duration-300"
+                  style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.7 }}
+                />
+              </>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">
+                Đèn đang tắt
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* THANH THỐNG SỐ CHI TIẾT DƯỚI CÙNG */}
