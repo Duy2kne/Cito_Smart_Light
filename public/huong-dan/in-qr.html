@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In thẻ mã QR — Cito Smart Light</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; background: #eef1f4; }
+  .bar { max-width: 190mm; margin: 12px auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .bar button { padding: 8px 14px; border: 0; border-radius: 8px; background: #0891b2; color: #fff; font-weight: 600; cursor: pointer; }
+  .sheet { width: 190mm; margin: 0 auto 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; background: #fff; padding: 6mm; }
+  .card {
+    border: 0.3mm dashed #999; border-radius: 3mm; padding: 5mm; height: 130mm;
+    display: flex; flex-direction: column; justify-content: space-between; break-inside: avoid;
+  }
+  .card h1 { font-size: 15pt; margin: 0; }
+  .card .sub { font-size: 9pt; color: #444; margin: 1mm 0 0; }
+  .main-qr { text-align: center; }
+  .main-qr img { width: 46mm; height: 46mm; display: block; margin: 2mm auto 1mm; }
+  .main-qr b { font-size: 11pt; }
+  .main-qr .u { font-size: 8pt; color: #333; word-break: break-all; }
+  .row { display: flex; gap: 4mm; align-items: center; border-top: 0.2mm solid #ccc; padding-top: 3mm; }
+  .row img { width: 22mm; height: 22mm; flex: none; }
+  .row p { margin: 0; font-size: 8.5pt; line-height: 1.35; }
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .sheet { padding: 0; margin: 0; width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <button onclick="window.print()">In trang này</button>
+  <span>Một tờ A4 có 4 thẻ. Cắt theo đường nét đứt rồi bỏ vào hộp đèn.</span>
+  <a href="./">← Về hướng dẫn</a>
+</div>
+
+<div class="sheet" id="sheet"></div>
+
+<template id="tpl">
+  <div class="card">
+    <div>
+      <h1>Cito Smart Light</h1>
+      <p class="sub">Đèn LED thủy sinh 4 kênh màu, điều khiển bằng remote và Bluetooth</p>
+    </div>
+    <div class="main-qr">
+      <b>Quét để xem hướng dẫn sử dụng</b>
+      <img src="qr-huong-dan.svg" alt="QR hướng dẫn sử dụng">
+      <div class="u">duy2kne.github.io/Cito_Smart_Light/huong-dan</div>
+    </div>
+    <div class="row">
+      <img src="qr-app.svg" alt="QR trang điều khiển">
+      <p><b>Trang điều khiển đèn</b><br>Android / máy tính: mở bằng Chrome.<br>Bật Bluetooth (Android bật thêm Vị trí) rồi bấm <b>Kết nối</b>.</p>
+    </div>
+    <div class="row">
+      <img src="qr-bluefy.svg" alt="QR tải Bluefy">
+      <p><b>iPhone / iPad: tải Bluefy</b><br>Safari không kết nối được Bluetooth. Mở trang điều khiển trong ứng dụng Bluefy.</p>
+    </div>
+  </div>
+</template>
+
+<script>
+  var sheet = document.getElementById('sheet'), tpl = document.getElementById('tpl');
+  for (var i = 0; i < 4; i++) sheet.appendChild(tpl.content.cloneNode(true));
+</script>
+</body>
+</html>

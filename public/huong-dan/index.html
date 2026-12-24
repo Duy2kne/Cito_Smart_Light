@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn sử dụng — Cito Smart Light</title>
+<meta name="description" content="Hướng dẫn sử dụng đèn LED thủy sinh Cito Smart Light: remote, điều khiển qua điện thoại, nhiều đèn, hẹn giờ, xử lý sự cố.">
+<meta name="theme-color" content="#0891b2">
+<style>
+  :root {
+    --bg: #f6f8fa; --card: #ffffff; --text: #1f2933; --muted: #5f6b7a;
+    --line: #e3e8ee; --accent: #0891b2; --accent-soft: #e0f5fa;
+    --warn-bg: #fff7e6; --warn-line: #f0b44c; --ok-bg: #eaf7ef; --ok-line: #3fa56b;
+    --r: #e5484d; --g: #30a46c; --b: #3e63dd; --w: #b8bcc4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1419; --card: #182028; --text: #e6eaef; --muted: #9aa5b1;
+      --line: #2a343f; --accent: #22c3e6; --accent-soft: #10303a;
+      --warn-bg: #2e2410; --warn-line: #b8862e; --ok-bg: #12291c; --ok-line: #3fa56b;
+      --w: #d6d9de;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--accent); }
+  header.top {
+    position: sticky; top: 0; z-index: 10; background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-in { max-width: 860px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .brand { font-weight: 700; font-size: 17px; flex: 1; }
+  .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; line-height: 1.2; }
+  .btn {
+    display: inline-block; padding: 9px 14px; border-radius: 10px; background: var(--accent);
+    color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap;
+  }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  section.card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 18px 8px; margin: 0 0 16px;
+  }
+  h1 { font-size: 26px; line-height: 1.25; margin: 8px 0 6px; }
+  h2 { font-size: 21px; margin: 0 0 12px; display: flex; gap: 10px; align-items: baseline; }
+  h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; }
+  h3 { font-size: 17px; margin: 20px 0 8px; }
+  p, ul, ol { margin: 0 0 12px; }
+  li { margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 16px; }
+  .note, .ok {
+    border-left: 4px solid var(--warn-line); background: var(--warn-bg);
+    padding: 10px 14px; border-radius: 8px; margin: 0 0 14px;
+  }
+  .ok { border-color: var(--ok-line); background: var(--ok-bg); }
+  .note p:last-child, .ok p:last-child { margin: 0; }
+  .table-wrap { overflow-x: auto; margin: 0 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: 600; }
+  kbd {
+    display: inline-block; min-width: 1.8em; text-align: center; padding: 1px 7px;
+    border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px;
+    background: var(--bg); font: 600 14px/1.5 inherit; font-family: inherit;
+  }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 5px; font-size: 14px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+
+  /* Mục lục */
+  nav.toc ol { columns: 2; column-gap: 24px; padding-left: 22px; margin: 0; }
+  nav.toc li { break-inside: avoid; }
+  @media (max-width: 560px) { nav.toc ol { columns: 1; } }
+
+  /* QR */
+  .qr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 0 0 14px; }
+  .qr {
+    text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+  }
+  .qr img { width: 170px; height: 170px; background: #fff; border-radius: 8px; display: block; margin: 6px auto 8px; }
+  .qr b { display: block; }
+  .qr .url { font-size: 13px; color: var(--muted); word-break: break-all; }
+
+  /* Remote */
+  .remote-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-bottom: 14px; }
+  .remote {
+    width: 210px; padding: 18px 16px 20px; border-radius: 28px; background: #23272e; color: #fff;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.35); flex: none; margin: 0 auto;
+  }
+  .remote .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 9px; }
+  .remote .k {
+    height: 40px; border-radius: 12px; background: #3a404a; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; position: relative;
+  }
+  .remote .k.dim { opacity: .35; }
+  .remote .k.lv { background: #4a5260; }
+  .remote .k.ch { background: #3a404a; border-bottom: 3px solid var(--c); }
+  .remote .k.ok { background: var(--accent); border-radius: 50%; }
+  .remote .k.ar { background: #2f343c; }
+  .remote .k .sub { position: absolute; bottom: 1px; font-size: 9px; font-weight: 500; opacity: .8; }
+  .remote .sp { visibility: hidden; }
+  .legend { flex: 1; min-width: 240px; }
+  .legend ul { padding-left: 18px; }
+
+  /* Bước */
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin-bottom: 12px; }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center;
+  }
+
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 10px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  details p:last-child { margin-bottom: 4px; }
+
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 8px 16px 40px; }
+  .totop {
+    position: fixed; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--accent); color: #fff; text-decoration: none; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  }
+
+  @media print {
+    header.top, .totop, .no-print { display: none !important; }
+    body { background: #fff; color: #000; font-size: 12pt; }
+    section.card { border: none; padding: 0; break-inside: auto; }
+    h2 { break-after: avoid; }
+    .remote { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    details { border: none; padding: 0; }
+    a { color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Cito Smart Light<small>Hướng dẫn sử dụng</small></div>
+    <a class="btn" href="../">Mở trang điều khiển</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="card">
+    <h1>Hướng dẫn sử dụng đèn Cito Smart Light</h1>
+    <p class="lead">Đèn LED thông minh 4 kênh màu
+      <span class="dot" style="background:var(--r)"></span>Đỏ ·
+      <span class="dot" style="background:var(--g)"></span>Xanh lá ·
+      <span class="dot" style="background:var(--b)"></span>Xanh dương ·
+      <span class="dot" style="background:var(--w)"></span>Trắng, dùng cho hồ thủy sinh.
+      Điều khiển bằng <b>remote hồng ngoại</b> hoặc bằng <b>điện thoại / máy tính qua Bluetooth</b>.</p>
+
+    <nav class="toc" aria-label="Mục lục">
+      <ol>
+        <li><a href="#bat-dau">Bật đèn lần đầu</a></li>
+        <li><a href="#hai-cach">Hai cách điều khiển</a></li>
+        <li><a href="#remote">Dùng remote</a></li>
+        <li><a href="#dien-thoai">Dùng điện thoại / máy tính</a></li>
+        <li><a href="#nhieu-den">Điều khiển nhiều đèn</a></li>
+        <li><a href="#hen-gio">Hẹn giờ bật / tắt</a></li>
+        <li><a href="#wifi">Cài Wi-Fi để đèn tự lấy giờ</a></li>
+        <li><a href="#su-co">Gặp sự cố</a></li>
+        <li><a href="#luu-y">Lưu ý an toàn</a></li>
+        <li><a href="#tra-nhanh">Tra nhanh nút remote</a></li>
+      </ol>
+    </nav>
+  </section>
+
+  <!-- 1 -->
+  <section class="card" id="bat-dau">
+    <h2><span class="n">1</span> Bật đèn lần đầu</h2>
+    <ol class="steps">
+      <li>Lắp đèn lên hồ, cắm điện và bật công tắc.</li>
+      <li>Đèn <b>sáng dần trong khoảng 8 giây</b>. Đây là chủ ý thiết kế, không phải đèn hỏng: ánh sáng lên từ từ để cá và tép không bị giật mình.</li>
+      <li>Đèn <b>nhớ màu và độ sáng của lần dùng trước</b>. Khi có điện lại sau lúc cúp điện, đèn sáng như cũ, bạn không phải chỉnh lại.</li>
+    </ol>
+    <div class="ok"><p><b>Quạt chạy từng đợt là bình thường.</b> Bên trong đèn có quạt làm mát tự động. Lúc bình thường, quạt chạy khoảng 20 giây rồi nghỉ 40 giây. Khi đèn nóng, quạt chạy liên tục. Quạt không có nút tắt, và bạn cũng không nên tìm cách tắt, vì quạt giúp LED bền hơn.</p></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="card" id="hai-cach">
+    <h2><span class="n">2</span> Hai cách điều khiển</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Cách</th><th>Cần gì</th><th>Dùng khi nào</th></tr>
+      <tr><td><b>Remote hồng ngoại</b></td><td>Remote đi kèm đèn</td><td>Dùng hằng ngày: bật/tắt, chỉnh độ sáng, pha màu nhanh</td></tr>
+      <tr><td><b>Điện thoại / máy tính</b></td><td>Bluetooth và trang điều khiển (không phải cài app)</td><td>Pha màu chính xác, <b>hẹn giờ</b>, điều khiển <b>nhiều đèn</b> cùng lúc</td></tr>
+    </table></div>
+    <p>Bạn có thể dùng cả hai cách cùng lúc. Khi bấm remote, màn hình điện thoại cũng cập nhật theo, và ngược lại.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="card" id="remote">
+    <h2><span class="n">3</span> Dùng remote</h2>
+
+    <div class="remote-wrap">
+      <div class="remote" aria-label="Sơ đồ remote">
+        <div class="row"><div class="k sp"></div><div class="k dim">⏻</div><div class="k sp"></div></div>
+        <div class="row"><div class="k lv">1<span class="sub">20%</span></div><div class="k lv">2<span class="sub">40%</span></div><div class="k lv">3<span class="sub">60%</span></div></div>
+        <div class="row"><div class="k lv">4<span class="sub">80%</span></div><div class="k lv">5<span class="sub">100%</span></div><div class="k ch" style="--c:var(--r)">6<span class="sub">Đỏ</span></div></div>
+        <div class="row"><div class="k ch" style="--c:var(--g)">7<span class="sub">X.lá</span></div><div class="k ch" style="--c:var(--b)">8<span class="sub">X.dương</span></div><div class="k ch" style="--c:var(--w)">9<span class="sub">Trắng</span></div></div>
+        <div class="row"><div class="k lv">*<span class="sub">50%</span></div><div class="k lv">0<span class="sub">90%</span></div><div class="k lv">#<span class="sub">100%</span></div></div>
+        <div class="row" style="margin-top:14px"><div class="k sp"></div><div class="k ar">▲</div><div class="k sp"></div></div>
+        <div class="row"><div class="k ar">◄</div><div class="k ok">OK</div><div class="k ar">►</div></div>
+        <div class="row" style="margin-bottom:0"><div class="k sp"></div><div class="k ar">▼</div><div class="k sp"></div></div>
+      </div>
+      <div class="legend">
+        <ul>
+          <li><kbd>OK</kbd>: <b>bật / tắt</b> đèn</li>
+          <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>*</kbd> <kbd>0</kbd> <kbd>#</kbd>: chọn nhanh một mức sáng</li>
+          <li><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd>: chọn một kênh màu để chỉnh riêng</li>
+          <li><kbd>▲</kbd> <kbd>▼</kbd>: tăng / giảm sáng <b>cả đèn</b></li>
+          <li><kbd>◄</kbd> <kbd>►</kbd>: giảm / tăng <b>riêng kênh màu đang chọn</b></li>
+          <li><kbd>⏻</kbd>: không dùng</li>
+        </ul>
+        <p>Hướng remote về phía đèn. Trong nhà, remote dùng được ở khoảng cách tới 6–7 m. Với <kbd>◄</kbd> <kbd>►</kbd> <kbd>▲</kbd> <kbd>▼</kbd>, bạn có thể <b>giữ nút</b> để chỉnh liên tục.</p>
+      </div>
+    </div>
+
+    <h3>Bật / tắt</h3>
+    <p>Bấm <kbd>OK</kbd>. Đèn sáng dần hoặc tắt dần trong <b>3 giây</b> để cá và tép không bị sốc.</p>
+
+    <h3>Chọn nhanh mức sáng (ánh sáng trắng cân bằng)</h3>
+    <p>Khi bạn bấm một phím, cả 4 kênh màu về cùng một mức:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Phím</th><td><kbd>1</kbd></td><td><kbd>2</kbd></td><td><kbd>*</kbd></td><td><kbd>3</kbd></td><td><kbd>4</kbd></td><td><kbd>0</kbd></td><td><kbd>5</kbd> / <kbd>#</kbd></td></tr>
+      <tr><th>Độ sáng</th><td>20%</td><td>40%</td><td>50%</td><td>60%</td><td>80%</td><td>90%</td><td>100%</td></tr>
+    </table></div>
+    <p>Sau khi pha màu, cách nhanh nhất để trở về ánh sáng trắng bình thường là bấm <kbd>0</kbd>.</p>
+
+    <h3>Tăng / giảm độ sáng cả đèn</h3>
+    <p>Bấm hoặc giữ <kbd>▲</kbd> để sáng lên, <kbd>▼</kbd> để tối đi. Mỗi lần bấm đổi 5%, tỷ lệ màu đang có được giữ nguyên.</p>
+    <p>Nút <kbd>▼</kbd> không tắt hẳn đèn: đèn dừng ở mức rất mờ để bạn biết đèn vẫn đang bật. <b>Muốn tắt hẳn, bấm <kbd>OK</kbd>.</b></p>
+
+    <h3>Pha màu riêng từng kênh</h3>
+    <ol class="steps">
+      <li>Bấm phím chọn kênh:
+        <kbd>6</kbd> <span class="dot" style="background:var(--r)"></span>Đỏ,
+        <kbd>7</kbd> <span class="dot" style="background:var(--g)"></span>Xanh lá,
+        <kbd>8</kbd> <span class="dot" style="background:var(--b)"></span>Xanh dương,
+        <kbd>9</kbd> <span class="dot" style="background:var(--w)"></span>Trắng.<br>
+        Đèn <b>nháy nhẹ đúng màu đó trong 1 giây</b> để báo kênh đang chọn, rồi trở lại như cũ. Bước này chưa làm đổi màu đèn.</li>
+      <li>Bấm hoặc giữ <kbd>►</kbd> để tăng, <kbd>◄</kbd> để giảm kênh vừa chọn. Mỗi lần bấm đổi 5%.</li>
+    </ol>
+    <p>Bạn có thể giảm một kênh về 0 để tắt hẳn màu đó. Ví dụ: tắt Trắng và Xanh lá, chỉ để Đỏ và Xanh dương, sẽ cho ánh tím hồng làm nổi màu cây và tép.</p>
+    <div class="ok"><p><b>Ví dụ pha ánh sáng cho cây:</b> bấm <kbd>0</kbd> (cả 4 kênh 90%), bấm <kbd>7</kbd> rồi giữ <kbd>◄</kbd> vài nhịp để giảm Xanh lá, sau đó bấm <kbd>6</kbd> rồi giữ <kbd>►</kbd> để tăng Đỏ.</p></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="card" id="dien-thoai">
+    <h2><span class="n">4</span> Dùng điện thoại / máy tính</h2>
+
+    <h3>Quét mã để mở trang điều khiển</h3>
+    <div class="qr-grid">
+      <div class="qr">
+        <b>① Trang điều khiển đèn</b>
+        <img src="qr-app.svg" alt="Mã QR mở trang điều khiển Cito Smart Light">
+        <a class="url" href="../">duy2kne.github.io/Cito_Smart_Light</a>
+      </div>
+      <div class="qr">
+        <b>② Bluefy, chỉ cho iPhone / iPad</b>
+        <img src="qr-bluefy.svg" alt="Mã QR tải ứng dụng Bluefy trên App Store">
+        <a class="url" href="https://apps.apple.com/app/id1492822055" rel="noopener">App Store: Bluefy – Web BLE Browser</a>
+      </div>
+    </div>
+
+    <h3>Mở bằng trình duyệt nào?</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Thiết bị</th><th>Trình duyệt</th><th>Ghi chú</th></tr>
+      <tr><td><b>Android</b></td><td><b>Chrome</b> (hoặc Edge, Samsung Internet)</td><td>Quét mã ① là dùng được ngay.</td></tr>
+      <tr><td><b>iPhone / iPad</b></td><td><b>Bluefy</b> (quét mã ② để tải)</td><td><b>Safari và Chrome trên iPhone không kết nối được</b>, vì Apple không cho trình duyệt thường dùng Bluetooth. Mở Bluefy rồi nhập địa chỉ <code>duy2kne.github.io/Cito_Smart_Light</code>.</td></tr>
+      <tr><td><b>Máy tính</b> Windows / macOS</td><td><b>Chrome</b> hoặc <b>Edge</b></td><td>Máy cần có Bluetooth. Laptop thường có sẵn; máy bàn cần thêm USB Bluetooth.</td></tr>
+    </table></div>
+    <div class="ok"><p>Trang điều khiển chạy ngay trên trình duyệt nên <b>không phải cài app</b> (riêng iPhone/iPad cần Bluefy). Bạn nên <b>thêm trang vào màn hình chính</b> để lần sau mở nhanh. Trên Chrome: menu ⋮ → <i>Thêm vào màn hình chính</i>. Trên Bluefy: nút chia sẻ → <i>Add to Home Screen</i>.</p></div>
+
+    <h3>Kết nối với đèn</h3>
+    <ol class="steps">
+      <li><b>Bật Bluetooth</b> trên điện thoại hoặc máy tính.<br>
+        <i>Với Android:</i> bật thêm <b>Vị trí (Location)</b>. Android yêu cầu bật mục này thì trình duyệt mới dò được thiết bị Bluetooth. Trang web không lấy vị trí của bạn.</li>
+      <li>Đứng cách đèn <b>trong khoảng 10 m</b>, và đèn đang có điện.</li>
+      <li>Mở trang điều khiển, bấm nút <b>Kết nối</b>.</li>
+      <li>Trình duyệt hiện danh sách thiết bị. Chọn tên bắt đầu bằng <code>CitoLedSmart</code> (ví dụ <code>CitoLedSmart-A1B2C3</code>) rồi bấm <b>Ghép nối / Pair</b>.</li>
+      <li>Khi kết nối xong, các thanh trượt hiện đúng màu đèn đang sáng.</li>
+    </ol>
+    <p><b>Không cần Wi-Fi hay Internet để điều khiển</b>, chỉ cần Bluetooth.</p>
+    <div class="note"><p>Mỗi lúc chỉ <b>một điện thoại</b> kết nối được với một đèn. Muốn đổi sang máy khác, hãy bấm <i>Ngắt kết nối</i> (hoặc đóng trang) trên máy đang dùng trước.</p></div>
+
+    <h3>Trên trang điều khiển có gì</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Mục</th><th>Dùng để làm gì</th></tr>
+      <tr><td><b>Bật / Tắt</b></td><td>Giống nút <kbd>OK</kbd> trên remote, đèn chuyển dần trong 3 giây.</td></tr>
+      <tr><td><b>Độ sáng tổng</b></td><td>Làm cả đèn mờ đi hoặc sáng lên, giữ nguyên tỷ lệ màu.</td></tr>
+      <tr><td><b>Điều chỉnh màu sắc</b></td><td>4 thanh Đỏ / Xanh lá / Xanh dương / Trắng, chỉnh mịn tới 0,1%. Có bảng chọn màu tự do.</td></tr>
+      <tr><td><b>Mặc định 90%</b></td><td>Đưa cả 4 kênh về 90%, là ánh sáng trắng như lúc mới mua.</td></tr>
+      <tr><td><b>Điều khiển nhiều đèn</b></td><td>Chỉnh một đèn, một nhóm hay tất cả các đèn. Xem <a href="#nhieu-den">mục 5</a>.</td></tr>
+      <tr><td><b>Hẹn giờ</b></td><td>Tự bật/tắt theo giờ và theo thứ trong tuần. Xem <a href="#hen-gio">mục 6</a>.</td></tr>
+      <tr><td><b>Nhiệt độ / quạt</b></td><td>Xem nhiệt độ của đèn và quạt đang chạy hay nghỉ.</td></tr>
+      <tr><td><b>Wi-Fi</b></td><td>Cho đèn vào Wi-Fi nhà để tự lấy giờ chuẩn. Xem <a href="#wifi">mục 7</a>.</td></tr>
+    </table></div>
+    <p>Khi đèn đang sáng, kéo thanh trượt là màu đổi ngay để bạn canh màu. Chỉ lúc bật hoặc tắt hẳn đèn mới chuyển dần.</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="card" id="nhieu-den">
+    <h2><span class="n">5</span> Điều khiển nhiều đèn</h2>
+    <p>Nếu bạn có nhiều đèn Cito ở gần nhau, các đèn <b>tự liên lạc với nhau</b>. Điện thoại chỉ cần kết nối Bluetooth với <b>một</b> đèn là điều khiển được tất cả.</p>
+    <p>Sau khi kết nối, khung <b>Điều Khiển Nhiều Đèn</b> hiện danh sách đèn (<i>ví dụ: 3/3 đèn trực tuyến</i>). Bạn chọn đèn muốn điều khiển:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Chọn</th><th>Kết quả</th></tr>
+      <tr><td><b>Đèn này</b></td><td>Chỉ đèn mà điện thoại đang kết nối.</td></tr>
+      <tr><td><b>Tất cả</b></td><td>Mọi đèn đang trực tuyến cùng đổi theo.</td></tr>
+      <tr><td><b>Tên nhóm</b> (ví dụ <i>Hồ phòng khách</i>)</td><td>Chỉ các đèn thuộc nhóm đó.</td></tr>
+      <tr><td><b>Chạm vào từng đèn</b> trong danh sách</td><td>Chọn vài đèn bất kỳ.</td></tr>
+    </table></div>
+    <p>Dòng <b>“Đang điều khiển: …”</b> cho biết lệnh tiếp theo sẽ gửi tới những đèn nào. Sau đó bạn bật/tắt, kéo độ sáng và màu như bình thường.</p>
+
+    <h3>Đặt tên và chia nhóm</h3>
+    <ol class="steps">
+      <li>Bấm biểu tượng bánh răng cạnh một đèn trong danh sách.</li>
+      <li>Bấm <b>nháy nhận diện</b> để đèn đó nháy lên, giúp bạn biết đó là đèn nào trên hồ.</li>
+      <li>Đặt tên cho đèn (ví dụ <i>Hồ 60 trái</i>) và chọn nhóm cho đèn.</li>
+      <li>Ở phần <b>Tên nhóm</b>, bạn có thể đặt tên dễ nhớ cho Nhóm 1, Nhóm 2… Tên nhóm chỉ lưu trên điện thoại đang dùng.</li>
+      <li>Bấm <b>Lưu</b>.</li>
+    </ol>
+    <p>Nếu bật tuỳ chọn <b>“Cả nhóm chạy theo remote”</b>, khi bạn bấm remote vào một đèn, các đèn cùng nhóm cũng đổi theo.</p>
+    <div class="note"><p>Đèn hiện mờ và ghi <b>Không phản hồi</b> nghĩa là đèn đang tắt nguồn hoặc ở quá xa. Bấm nút làm mới ⟳ để hỏi lại. Nếu một đèn ở xa thường xuyên mất liên lạc, hãy liên hệ nơi bán để được cài đặt chuyển tiếp.</p></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="card" id="hen-gio">
+    <h2><span class="n">6</span> Hẹn giờ bật / tắt</h2>
+    <p>Lịch hẹn giờ được lưu <b>trong đèn</b>. Đèn vẫn tự bật/tắt đúng giờ khi điện thoại đã tắt hay bạn đi vắng, và lịch không mất khi cúp điện.</p>
+    <ol class="steps">
+      <li>Kết nối điện thoại với đèn (<a href="#dien-thoai">mục 4</a>).</li>
+      <li>Ở phần <b>Hẹn Giờ Bật (ON)</b>, thêm mốc: chọn <b>giờ, phút</b>, chọn ngày lặp lại (<i>Hằng ngày</i>, <i>Thứ 2 – Thứ 6</i>, <i>Thứ 7 &amp; Chủ Nhật</i> hoặc từng thứ). Nếu muốn mốc đó bật đúng màu đang thấy, chọn <b>Màu hiện tại</b>.</li>
+      <li>Ở phần <b>Hẹn Giờ Tắt (OFF)</b>, thêm mốc tắt theo cách tương tự.</li>
+      <li>Bấm <b>Lưu Vào Đèn</b>.</li>
+    </ol>
+    <p>Ví dụ: <b>08:00 hằng ngày, BẬT</b> và <b>18:00 hằng ngày, TẮT</b>.</p>
+    <p>Bạn vẫn bấm remote hay chỉnh tay bất cứ lúc nào được. Việc này không ảnh hưởng lịch, mốc kế tiếp vẫn chạy đúng giờ.</p>
+
+    <h3>Có nhiều đèn?</h3>
+    <p>Mỗi đèn giữ lịch riêng. Để cả nhóm chạy cùng lịch, đặt lịch cho đèn đang kết nối rồi dùng nút <b>Chép lịch này sang</b> để chép sang <i>Tất cả đèn</i> hoặc một nhóm. Lịch cũ trên các đèn được chép sang sẽ bị thay thế.</p>
+
+    <div class="note">
+      <p><b>Sau khi cúp điện, đèn cần biết lại giờ.</b> Đèn không có pin đồng hồ, nên khi mất điện, đèn quên giờ và <b>các mốc hẹn giờ tạm dừng</b> cho tới khi có giờ lại. Lịch đã đặt không bị xoá. Có hai cách để đèn có giờ lại:</p>
+      <ul>
+        <li><b>Tự động:</b> nếu đã cài Wi-Fi cho đèn (<a href="#wifi">mục 7</a>), đèn tự lấy giờ qua Internet ngay khi có điện. Bạn không cần làm gì.</li>
+        <li><b>Bằng tay:</b> mở trang điều khiển và bấm <b>Kết nối</b> một lần (hoặc bấm <b>Đồng Bộ Giờ</b>). Điện thoại tự gửi giờ cho đèn.</li>
+      </ul>
+      <p>Nếu bạn có nhiều đèn, chỉ cần một đèn có giờ: đèn đó tự báo giờ cho các đèn còn lại.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="card" id="wifi">
+    <h2><span class="n">7</span> Cài Wi-Fi để đèn tự lấy giờ (không bắt buộc)</h2>
+    <p>Wi-Fi <b>chỉ dùng để đèn lấy giờ chuẩn</b>, giúp hẹn giờ chạy đúng kể cả sau khi cúp điện. Đèn không cần Wi-Fi để bật/tắt hay đổi màu. Nếu bạn không dùng hẹn giờ, có thể bỏ qua mục này.</p>
+    <ol class="steps">
+      <li>Kết nối điện thoại với đèn.</li>
+      <li>Mở phần <b>Wi-Fi</b>, bấm <b>Quét Mạng Wi-Fi</b>.</li>
+      <li>Chọn tên Wi-Fi nhà bạn và nhập mật khẩu.</li>
+      <li>Bấm <b>Lưu &amp; Kết Nối Vào Đèn</b>. Sau vài giây, trang báo đèn đã vào mạng cùng cường độ sóng.</li>
+    </ol>
+    <div class="note">
+      <ul style="margin:0">
+        <li>Đèn chỉ vào được Wi-Fi <b>2.4 GHz</b>. Nếu router phát cả 5 GHz, hãy chọn tên mạng 2.4 GHz.</li>
+        <li>Nếu có nhiều đèn trong cùng một khu: hoặc <b>cài cùng một Wi-Fi cho tất cả các đèn</b>, hoặc <b>không cài cho đèn nào</b>. Nếu chỉ cài cho một số đèn, các đèn có thể không nhìn thấy nhau.</li>
+        <li>Khi đổi mật khẩu router, bạn cần cài lại Wi-Fi cho đèn. Trong lúc chưa vào được mạng, đèn vẫn tự thử lại định kỳ và vẫn điều khiển bình thường.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="card" id="su-co">
+    <h2><span class="n">8</span> Gặp sự cố</h2>
+
+    <details><summary>Remote bấm không ăn</summary>
+      <p>Thay pin remote. Hướng remote thẳng vào đèn, không để vật gì che mắt nhận của đèn, và đứng gần hơn. Nếu remote chỉ ăn khi đứng rất gần, hãy liên hệ nơi bán.</p></details>
+
+    <details><summary>Đèn rất mờ, trông như đã tắt</summary>
+      <p>Có thể nút <kbd>▼</kbd> đã bị giữ tới mức thấp nhất. Bấm <kbd>0</kbd> hoặc <kbd>5</kbd> để đèn sáng lại bình thường.</p></details>
+
+    <details><summary>Đèn bị ám một màu lạ</summary>
+      <p>Có thể một kênh màu đã bị chỉnh riêng. Bấm <kbd>0</kbd> để đưa cả 4 kênh về 90%, đèn sẽ trắng lại.</p></details>
+
+    <details><summary>Điện thoại không tìm thấy đèn <code>CitoLedSmart…</code></summary>
+      <ul>
+        <li>Đèn đã có điện chưa?</li>
+        <li>Bluetooth đã bật chưa? Với <b>Android</b>, mục <b>Vị trí (Location)</b> đã bật chưa?</li>
+        <li>Bạn có đang dùng đúng trình duyệt không? (Android: Chrome; iPhone: <b>Bluefy</b>)</li>
+        <li>Có điện thoại nào khác đang kết nối với đèn này không?</li>
+        <li>Bạn có đứng trong khoảng 10 m so với đèn không?</li>
+      </ul></details>
+
+    <details><summary>Trên iPhone, nút Kết nối không hoạt động</summary>
+      <p>Safari và Chrome trên iPhone không hỗ trợ Bluetooth cho trang web. Hãy mở trang trong ứng dụng <b>Bluefy</b> (mã QR ② ở <a href="#dien-thoai">mục 4</a>).</p></details>
+
+    <details><summary>Đã kết nối nhưng hay bị rớt</summary>
+      <p>Đứng gần đèn hơn. Càng ít tường chắn giữa điện thoại và đèn thì kết nối càng ổn định.</p></details>
+
+    <details><summary>Hẹn giờ không chạy</summary>
+      <p>Thường là do đèn chưa biết giờ sau khi cúp điện. Mở trang điều khiển và bấm Kết nối một lần, hoặc cài Wi-Fi để đèn tự lấy giờ. Xem <a href="#hen-gio">mục 6</a> và <a href="#wifi">mục 7</a>.</p></details>
+
+    <details><summary>Một đèn trong nhóm báo “Không phản hồi”</summary>
+      <p>Kiểm tra đèn đó có điện không, rồi bấm nút làm mới ⟳. Nếu đèn ở xa hoặc cách nhiều tường, hãy liên hệ nơi bán để được cài chuyển tiếp.</p></details>
+
+    <details><summary>Quạt kêu hoặc chạy ngắt quãng</summary>
+      <p>Đây là hoạt động bình thường. Nếu quạt chạy liên tục, đèn đang nóng: kiểm tra xem đèn có bị che kín hoặc thiếu chỗ thoáng khí không.</p></details>
+
+    <details><summary>Đèn tự sáng dần khi vừa có điện</summary>
+      <p>Đây là hoạt động bình thường, được thiết kế để bảo vệ cá và tép.</p></details>
+  </section>
+
+  <!-- 9 -->
+  <section class="card" id="luu-y">
+    <h2><span class="n">9</span> Lưu ý an toàn</h2>
+    <ul>
+      <li>Đèn cần <b>thoáng khí</b> để quạt làm mát hoạt động. Không bọc kín đèn, không dán che khe gió.</li>
+      <li><b>Không nhúng đèn vào nước</b>, không lắp ở chỗ nước bắn trực tiếp vào thân đèn.</li>
+      <li>Chỉ lau chùi khi đã <b>rút điện</b> và đèn đã nguội.</li>
+      <li>Không tự tháo đèn. Khi cần sửa chữa hay cập nhật phần mềm, hãy liên hệ nơi bán.</li>
+    </ul>
+  </section>
+
+  <!-- 10 -->
+  <section class="card" id="tra-nhanh">
+    <h2><span class="n">10</span> Tra nhanh nút remote</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Nút</th><th>Tác dụng</th></tr>
+      <tr><td><kbd>OK</kbd></td><td>Bật / tắt đèn (chuyển dần 3 giây)</td></tr>
+      <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>*</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>0</kbd> <kbd>5</kbd> <kbd>#</kbd></td><td>Mức sáng 20 / 40 / 50 / 60 / 80 / 90 / 100 / 100%</td></tr>
+      <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></td><td>Chọn kênh Đỏ / Xanh lá / Xanh dương / Trắng (đèn nháy báo 1 giây)</td></tr>
+      <tr><td><kbd>►</kbd> <kbd>◄</kbd></td><td>Tăng / giảm 5% <b>riêng kênh đang chọn</b> (giữ được)</td></tr>
+      <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>Tăng / giảm 5% <b>cả đèn</b> (giữ được)</td></tr>
+    </table></div>
+    <p>Trang điều khiển: <a href="../">duy2kne.github.io/Cito_Smart_Light</a>. Trên Android và máy tính, dùng Chrome; trên iPhone/iPad, dùng <b>Bluefy</b>.</p>
+  </section>
+
+  <section class="card no-print" style="text-align:center">
+    <p style="margin-bottom:10px">Lưu hoặc in hướng dẫn này:</p>
+    <p><a class="btn ghost" href="#" onclick="window.print();return false">In / Lưu PDF</a>
+       &nbsp;<a class="btn ghost" href="in-qr.html">In thẻ mã QR</a></p>
+  </section>
+
+</main>
+
+<footer>Cito Smart Light · Hướng dẫn sử dụng</footer>
+<a class="totop" href="#" aria-label="Lên đầu trang">↑</a>
+
+</body>
+</html>
