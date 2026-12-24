@@ -92,6 +92,7 @@ export function FirmwarePortalPanel({ wifiStatus, isConnected, onOpen, onClose }
             >
               <Power className="w-4 h-4" /> Mở chế độ nạp firmware
             </button>
+
           </>
         ) : (
           <>
