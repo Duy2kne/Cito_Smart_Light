@@ -298,7 +298,7 @@ export function WifiConfigManager({
             <div className="p-3 rounded-xl backdrop-blur-md bg-zinc-100/80 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.06] text-[11px] text-zinc-500 dark:text-zinc-400 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
               <span>
-                Lưu ý: Sau khi lưu cấu hình, chip đèn sẽ khởi động lại trong 3-4 giây để kết nối Wi-Fi. Kết nối Bluetooth sẽ tự phục hồi sau đó.
+                Lưu ý: Đèn kết nối mạng mới ngay, không khởi động lại và không ngắt Bluetooth. Wi-Fi chỉ dùng để lấy giờ chuẩn (NTP).
               </span>
             </div>
 
