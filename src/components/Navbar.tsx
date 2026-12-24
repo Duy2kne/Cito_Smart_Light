@@ -1,4 +1,4 @@
-import { Bluetooth, BluetoothConnected, BluetoothOff, BluetoothSearching, Moon, Sun, Smartphone, RefreshCw } from 'lucide-react';
+import { Bluetooth, BluetoothConnected, BluetoothOff, BluetoothSearching, Moon, Sun, Smartphone, RefreshCw, BookOpen } from 'lucide-react';
 import { ConnectionStatus, ThemeMode } from '../types';
 
 interface NavbarProps {
@@ -150,6 +150,17 @@ export function Navbar({
           >
             <Smartphone className="w-4 h-4" />
           </button>
+
+          {/* Hướng dẫn sử dụng (trang tĩnh public/huong-dan) — mở tab mới để không mất kết nối BLE */}
+          <a
+            href="huong-dan/"
+            target="_blank"
+            rel="noopener"
+            title="Hướng dẫn sử dụng"
+            className="p-2 rounded-xl text-xs font-medium backdrop-blur-md bg-zinc-100/80 hover:bg-zinc-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-zinc-600 dark:text-zinc-400 border border-zinc-200/80 dark:border-white/[0.08] transition-all cursor-pointer active:scale-95"
+          >
+            <BookOpen className="w-4 h-4" />
+          </a>
 
           {/* Chuyển Giao Diện Sáng / Tối (Ban Ngày / Ban Đêm) */}
           <button
