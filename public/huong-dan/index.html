@@ -66,7 +66,7 @@
   kbd {
     display: inline-block; min-width: 1.8em; text-align: center; padding: 1px 7px;
     border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px;
-    background: var(--bg); font: 600 14px/1.5 inherit; font-family: inherit;
+    background: var(--bg); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1.5;
   }
   code { background: var(--bg); padding: 1px 6px; border-radius: 5px; font-size: 14px; }
   .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
@@ -88,23 +88,26 @@
   /* Remote */
   .remote-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-bottom: 14px; }
   .remote {
-    width: 210px; padding: 18px 16px 20px; border-radius: 28px; background: #23272e; color: #fff;
-    box-shadow: inset 0 -4px 0 rgba(0,0,0,.35); flex: none; margin: 0 auto;
+    width: 214px; padding: 16px 16px 18px; border-radius: 30px; background: #1d2026; color: #fff;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.4), 0 0 0 3px #c9ccd1; flex: none; margin: 0 auto;
   }
-  .remote .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 9px; }
+  .remote .logo { text-align: center; font-weight: 800; letter-spacing: 2px; font-size: 17px; line-height: 1; }
+  .remote .logo small { display: block; font-size: 7px; letter-spacing: 2px; font-weight: 600; color: #7fd3ea; margin: 3px 0 12px; }
+  .remote .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; justify-items: center; }
   .remote .k {
-    height: 40px; border-radius: 12px; background: #3a404a; display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 16px; position: relative;
+    width: 50px; height: 50px; border-radius: 50%; background: #e9ebee; color: #222; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-weight: 800; font-size: 15px; line-height: 1.05;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.18);
   }
-  .remote .k.dim { opacity: .35; }
-  .remote .k.lv { background: #4a5260; }
-  .remote .k.ch { background: #3a404a; border-bottom: 3px solid var(--c); }
-  .remote .k.ok { background: var(--accent); border-radius: 50%; }
-  .remote .k.ar { background: #2f343c; }
-  .remote .k .sub { position: absolute; bottom: 1px; font-size: 9px; font-weight: 500; opacity: .8; }
-  .remote .sp { visibility: hidden; }
+  .remote .k small { font-size: 9px; font-weight: 700; }
+  .remote .k.on  { color: #1f9d55; } .remote .k.off { color: #d93b3b; } .remote .k.lock { color: #c9961a; }
+  .remote .k.okk { background: #2f6fd6; color: #ffd84a; box-shadow: 0 0 0 3px #7fb3ff, inset 0 -3px 0 rgba(0,0,0,.25); }
+  .remote .k.r { background: #e5484d; color: #fff; } .remote .k.g { background: #30a46c; color: #fff; } .remote .k.b { background: #3e63dd; color: #fff; }
+  .remote .k.big { font-size: 24px; font-weight: 600; }
   .legend { flex: 1; min-width: 240px; }
   .legend ul { padding-left: 18px; }
+  .flash { display: inline-block; padding: 0 7px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #fff; }
+  .flash.r { background: var(--r); } .flash.g { background: var(--g); } .flash.b { background: var(--b); }
 
   /* Bước */
   ol.steps { counter-reset: s; list-style: none; padding: 0; }
@@ -179,7 +182,7 @@
     <ol class="steps">
       <li>Lắp đèn lên hồ, cắm điện và bật công tắc.</li>
       <li>Đèn <b>sáng dần trong khoảng 8 giây</b>. Đây là chủ ý thiết kế, không phải đèn hỏng: ánh sáng lên từ từ để cá và tép không bị giật mình.</li>
-      <li>Đèn <b>nhớ màu và độ sáng của lần dùng trước</b>. Khi có điện lại sau lúc cúp điện, đèn sáng như cũ, bạn không phải chỉnh lại.</li>
+      <li>Đèn <b>nhớ màu và độ sáng đã lưu</b>. Khi có điện lại sau lúc cúp điện, đèn sáng như cũ, bạn không phải chỉnh lại. Với remote, nhớ <b>bấm <kbd>OK</kbd> để lưu</b> sau khi chỉnh (xem <a href="#remote">mục 3</a>).</li>
     </ol>
     <div class="ok"><p><b>Quạt chạy từng đợt là bình thường.</b> Bên trong đèn có quạt làm mát tự động. Lúc bình thường, quạt chạy khoảng 20 giây rồi nghỉ 40 giây. Khi đèn nóng, quạt chạy liên tục. Quạt không có nút tắt, và bạn cũng không nên tìm cách tắt, vì quạt giúp LED bền hơn.</p></div>
   </section>
@@ -200,56 +203,81 @@
     <h2><span class="n">3</span> Dùng remote</h2>
 
     <div class="remote-wrap">
-      <div class="remote" aria-label="Sơ đồ remote">
-        <div class="row"><div class="k sp"></div><div class="k dim">⏻</div><div class="k sp"></div></div>
-        <div class="row"><div class="k lv">1<span class="sub">20%</span></div><div class="k lv">2<span class="sub">40%</span></div><div class="k lv">3<span class="sub">60%</span></div></div>
-        <div class="row"><div class="k lv">4<span class="sub">80%</span></div><div class="k lv">5<span class="sub">100%</span></div><div class="k ch" style="--c:var(--r)">6<span class="sub">Đỏ</span></div></div>
-        <div class="row"><div class="k ch" style="--c:var(--g)">7<span class="sub">X.lá</span></div><div class="k ch" style="--c:var(--b)">8<span class="sub">X.dương</span></div><div class="k ch" style="--c:var(--w)">9<span class="sub">Trắng</span></div></div>
-        <div class="row"><div class="k lv">*<span class="sub">50%</span></div><div class="k lv">0<span class="sub">90%</span></div><div class="k lv">#<span class="sub">100%</span></div></div>
-        <div class="row" style="margin-top:14px"><div class="k sp"></div><div class="k ar">▲</div><div class="k sp"></div></div>
-        <div class="row"><div class="k ar">◄</div><div class="k ok">OK</div><div class="k ar">►</div></div>
-        <div class="row" style="margin-bottom:0"><div class="k sp"></div><div class="k ar">▼</div><div class="k sp"></div></div>
+      <div class="remote" aria-label="Sơ đồ remote CITO">
+        <div class="logo">CITO<small>AQUARIUM LIGHT</small></div>
+        <div class="row"><div class="k on">⏻<small>ON</small></div><div class="k off">⏻<small>OFF</small></div><div class="k lock">🔒<small>LOCK</small></div></div>
+        <div class="row"><div class="k">☀<small>50%</small></div><div class="k">☀<small>80%</small></div><div class="k">☀<small>100%</small></div></div>
+        <div class="row"><div class="k big">−</div><div class="k okk">OK</div><div class="k big">+</div></div>
+        <div class="row"><div class="k">◷<small>8~12h</small></div><div class="k">◷<small>13~17h</small></div><div class="k">⟳<small>RESET</small></div></div>
+        <div class="row" style="margin-bottom:0"><div class="k r">R</div><div class="k g">G</div><div class="k b">B</div></div>
       </div>
       <div class="legend">
         <ul>
-          <li><kbd>OK</kbd>: <b>bật / tắt</b> đèn</li>
-          <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>*</kbd> <kbd>0</kbd> <kbd>#</kbd>: chọn nhanh một mức sáng</li>
-          <li><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd>: chọn một kênh màu để chỉnh riêng</li>
-          <li><kbd>▲</kbd> <kbd>▼</kbd>: tăng / giảm sáng <b>cả đèn</b></li>
-          <li><kbd>◄</kbd> <kbd>►</kbd>: giảm / tăng <b>riêng kênh màu đang chọn</b></li>
-          <li><kbd>⏻</kbd>: không dùng</li>
+          <li><kbd>ON</kbd> / <kbd>OFF</kbd>: <b>bật / tắt</b> đèn</li>
+          <li><kbd>50%</kbd> <kbd>80%</kbd> <kbd>100%</kbd>: chọn nhanh mức sáng trắng</li>
+          <li><kbd>+</kbd> / <kbd>−</kbd>: tăng / giảm sáng</li>
+          <li><kbd>R</kbd> <kbd>G</kbd> <kbd>B</kbd>: chọn kênh <b>Đỏ / Xanh lá / Xanh dương</b> để chỉnh riêng</li>
+          <li><kbd>OK</kbd>: <b>lưu màu</b> đang chỉnh</li>
+          <li><kbd>8~12h</kbd> / <kbd>13~17h</kbd>: hẹn giờ nhanh</li>
+          <li><kbd>RESET</kbd>: huỷ hẹn giờ của remote và đưa đèn về trắng mặc định</li>
+          <li><kbd>LOCK</kbd>: khoá / mở khoá remote cho đèn này</li>
         </ul>
-        <p>Hướng remote về phía đèn. Trong nhà, remote dùng được ở khoảng cách tới 6–7 m. Với <kbd>◄</kbd> <kbd>►</kbd> <kbd>▲</kbd> <kbd>▼</kbd>, bạn có thể <b>giữ nút</b> để chỉnh liên tục.</p>
+        <p>Hướng remote về phía đèn. Trong nhà, remote dùng được ở khoảng cách tới 6–7 m. Với <kbd>+</kbd> và <kbd>−</kbd>, bạn có thể <b>giữ nút</b> để chỉnh liên tục.</p>
       </div>
     </div>
 
+    <div class="note"><p><b>Nhớ bấm <kbd>OK</kbd> sau khi chỉnh bằng remote.</b> Mọi thay đổi bằng remote (bật/tắt, độ sáng, màu) có tác dụng ngay nhưng <b>chưa được lưu</b>. Bấm <kbd>OK</kbd> thì đèn nháy <span class="flash b">xanh dương 2 lần</span> báo đã lưu. Nếu không bấm OK, lần cúp điện sau đèn sẽ quay về màu đã lưu trước đó.</p></div>
+
     <h3>Bật / tắt</h3>
-    <p>Bấm <kbd>OK</kbd>. Đèn sáng dần hoặc tắt dần trong <b>3 giây</b> để cá và tép không bị sốc.</p>
+    <p>Bấm <kbd>ON</kbd> để bật, <kbd>OFF</kbd> để tắt. Đèn sáng dần hoặc tắt dần trong <b>3 giây</b> để cá và tép không bị sốc.</p>
 
-    <h3>Chọn nhanh mức sáng (ánh sáng trắng cân bằng)</h3>
-    <p>Khi bạn bấm một phím, cả 4 kênh màu về cùng một mức:</p>
-    <div class="table-wrap"><table>
-      <tr><th>Phím</th><td><kbd>1</kbd></td><td><kbd>2</kbd></td><td><kbd>*</kbd></td><td><kbd>3</kbd></td><td><kbd>4</kbd></td><td><kbd>0</kbd></td><td><kbd>5</kbd> / <kbd>#</kbd></td></tr>
-      <tr><th>Độ sáng</th><td>20%</td><td>40%</td><td>50%</td><td>60%</td><td>80%</td><td>90%</td><td>100%</td></tr>
-    </table></div>
-    <p>Sau khi pha màu, cách nhanh nhất để trở về ánh sáng trắng bình thường là bấm <kbd>0</kbd>.</p>
+    <h3>Chọn nhanh mức sáng</h3>
+    <p>Bấm <kbd>50%</kbd>, <kbd>80%</kbd> hoặc <kbd>100%</kbd>: cả 4 kênh màu về cùng mức đó, cho ánh sáng trắng cân bằng. Đây là cách nhanh nhất để trở về ánh sáng trắng sau khi đã pha màu.</p>
 
-    <h3>Tăng / giảm độ sáng cả đèn</h3>
-    <p>Bấm hoặc giữ <kbd>▲</kbd> để sáng lên, <kbd>▼</kbd> để tối đi. Mỗi lần bấm đổi 5%, tỷ lệ màu đang có được giữ nguyên.</p>
-    <p>Nút <kbd>▼</kbd> không tắt hẳn đèn: đèn dừng ở mức rất mờ để bạn biết đèn vẫn đang bật. <b>Muốn tắt hẳn, bấm <kbd>OK</kbd>.</b></p>
+    <h3>Tăng / giảm độ sáng</h3>
+    <p>Bấm hoặc giữ <kbd>+</kbd> để sáng lên, <kbd>−</kbd> để tối đi. Mỗi lần bấm đổi 5%, tỷ lệ màu đang có được giữ nguyên.</p>
+    <p>Nút <kbd>−</kbd> không tắt hẳn đèn: đèn dừng ở mức rất mờ để bạn biết đèn vẫn đang bật. <b>Muốn tắt, bấm <kbd>OFF</kbd>.</b></p>
 
     <h3>Pha màu riêng từng kênh</h3>
     <ol class="steps">
-      <li>Bấm phím chọn kênh:
-        <kbd>6</kbd> <span class="dot" style="background:var(--r)"></span>Đỏ,
-        <kbd>7</kbd> <span class="dot" style="background:var(--g)"></span>Xanh lá,
-        <kbd>8</kbd> <span class="dot" style="background:var(--b)"></span>Xanh dương,
-        <kbd>9</kbd> <span class="dot" style="background:var(--w)"></span>Trắng.<br>
-        Đèn <b>nháy nhẹ đúng màu đó trong 1 giây</b> để báo kênh đang chọn, rồi trở lại như cũ. Bước này chưa làm đổi màu đèn.</li>
-      <li>Bấm hoặc giữ <kbd>►</kbd> để tăng, <kbd>◄</kbd> để giảm kênh vừa chọn. Mỗi lần bấm đổi 5%.</li>
+      <li>Bấm <kbd>R</kbd> (Đỏ), <kbd>G</kbd> (Xanh lá) hoặc <kbd>B</kbd> (Xanh dương) để chọn kênh. Đèn <b>nháy nhẹ đúng màu đó trong 1 giây</b> để báo kênh đang chọn, rồi trở lại như cũ. Bước này chưa làm đổi màu đèn.</li>
+      <li>Bấm hoặc giữ <kbd>+</kbd> / <kbd>−</kbd>: lúc này hai nút chỉ tăng / giảm <b>kênh vừa chọn</b>, mỗi lần 5%. Có thể giảm về 0 để tắt hẳn màu đó.</li>
+      <li>Muốn chỉnh kênh khác thì bấm <kbd>R</kbd> / <kbd>G</kbd> / <kbd>B</kbd> khác.</li>
+      <li>Xong thì bấm <kbd>OK</kbd> để <b>lưu</b>. Sau khi bấm OK, <kbd>+</kbd> / <kbd>−</kbd> trở lại chỉnh độ sáng cả đèn.</li>
     </ol>
-    <p>Bạn có thể giảm một kênh về 0 để tắt hẳn màu đó. Ví dụ: tắt Trắng và Xanh lá, chỉ để Đỏ và Xanh dương, sẽ cho ánh tím hồng làm nổi màu cây và tép.</p>
-    <div class="ok"><p><b>Ví dụ pha ánh sáng cho cây:</b> bấm <kbd>0</kbd> (cả 4 kênh 90%), bấm <kbd>7</kbd> rồi giữ <kbd>◄</kbd> vài nhịp để giảm Xanh lá, sau đó bấm <kbd>6</kbd> rồi giữ <kbd>►</kbd> để tăng Đỏ.</p></div>
+    <p>Kênh <b>Trắng</b> không có nút riêng trên remote. Muốn chỉnh riêng kênh Trắng, dùng trang điều khiển trên điện thoại (<a href="#dien-thoai">mục 4</a>).</p>
+    <div class="ok"><p><b>Ví dụ pha ánh sáng cho cây:</b> bấm <kbd>80%</kbd>, bấm <kbd>G</kbd> rồi giữ <kbd>−</kbd> vài nhịp để giảm Xanh lá, bấm <kbd>R</kbd> rồi giữ <kbd>+</kbd> để tăng Đỏ, cuối cùng bấm <kbd>OK</kbd> để lưu.</p></div>
+
+    <h3>Hẹn giờ nhanh bằng remote</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Nút</th><th>Đèn sẽ</th></tr>
+      <tr><td><kbd>8~12h</kbd></td><td>Tự <b>bật lúc 8:00</b> và <b>tắt lúc 12:00</b>, hằng ngày</td></tr>
+      <tr><td><kbd>13~17h</kbd></td><td>Tự <b>bật lúc 13:00</b> và <b>tắt lúc 17:00</b>, hằng ngày</td></tr>
+    </table></div>
+    <p>Có thể bật cả hai cùng lúc để đèn sáng hai buổi sáng và chiều. Sau khi bấm, đèn nháy báo:</p>
+    <ul>
+      <li><span class="flash g">Xanh lá 2 lần</span>: đã hẹn giờ, lịch sẽ chạy.</li>
+      <li><span class="flash r">Đỏ nhanh 3 lần</span>: đã lưu lịch, nhưng <b>đèn chưa biết giờ</b> (thường do vừa cúp điện) nên lịch chưa chạy được. Kết nối điện thoại với đèn một lần, hoặc cài Wi-Fi, để đèn lấy giờ (xem <a href="#hen-gio">mục 6</a>).</li>
+    </ul>
+    <p>Hai mốc hẹn giờ này cũng hiện trong phần Hẹn giờ của trang điều khiển. Muốn hẹn giờ khác, như 7:30 hay chỉ ngày thường, dùng trang điều khiển.</p>
+
+    <h3>RESET</h3>
+    <p>Bấm <kbd>RESET</kbd>: <b>huỷ cả hai hẹn giờ của remote</b> và đưa đèn về <b>ánh sáng trắng mặc định</b> (bật, cả 4 kênh 90%). Đèn nháy <span class="flash r">đỏ 1 lần dài</span>. Mức mặc định được lưu luôn, không cần bấm OK.</p>
+
+    <h3>LOCK: khoá remote</h3>
+    <p>Bấm <kbd>LOCK</kbd> để <b>khoá remote cho đèn này</b>, đèn nháy <span class="flash r">đỏ 2 lần</span>. Khi đã khoá, đèn bỏ qua mọi nút trên remote, trừ <kbd>LOCK</kbd>. Bấm <kbd>LOCK</kbd> lần nữa để mở khoá, đèn nháy <span class="flash g">xanh lá 2 lần</span>. Khoá vẫn giữ sau khi cúp điện.</p>
+    <p>Dùng khi: tránh trẻ em bấm lung tung, hoặc khi có nhiều đèn trong phòng mà bạn chỉ muốn remote điều khiển một vài đèn. Khoá các đèn còn lại, và remote chỉ còn tác dụng với đèn chưa khoá. Trang điều khiển trên điện thoại vẫn dùng bình thường khi remote đã khoá.</p>
+
+    <h3>Đèn nháy báo gì?</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Đèn nháy</th><th>Nghĩa là</th></tr>
+      <tr><td>Đúng màu vừa chọn, 1 giây</td><td>Đã chọn kênh <kbd>R</kbd> / <kbd>G</kbd> / <kbd>B</kbd></td></tr>
+      <tr><td><span class="flash b">Xanh dương</span> 2 lần</td><td><kbd>OK</kbd>: đã lưu màu</td></tr>
+      <tr><td><span class="flash g">Xanh lá</span> 2 lần</td><td>Đã hẹn giờ, hoặc đã <b>mở khoá</b> remote</td></tr>
+      <tr><td><span class="flash r">Đỏ</span> nhanh 3 lần</td><td>Đã hẹn giờ nhưng đèn <b>chưa biết giờ</b></td></tr>
+      <tr><td><span class="flash r">Đỏ</span> 2 lần</td><td>Đã <b>khoá</b> remote</td></tr>
+      <tr><td><span class="flash r">Đỏ</span> 1 lần dài</td><td><kbd>RESET</kbd>: đã huỷ hẹn giờ và về mặc định</td></tr>
+    </table></div>
   </section>
 
   <!-- 4 -->
@@ -294,7 +322,7 @@
     <h3>Trên trang điều khiển có gì</h3>
     <div class="table-wrap"><table>
       <tr><th>Mục</th><th>Dùng để làm gì</th></tr>
-      <tr><td><b>Bật / Tắt</b></td><td>Giống nút <kbd>OK</kbd> trên remote, đèn chuyển dần trong 3 giây.</td></tr>
+      <tr><td><b>Bật / Tắt</b></td><td>Giống nút <kbd>ON</kbd> / <kbd>OFF</kbd> trên remote, đèn chuyển dần trong 3 giây.</td></tr>
       <tr><td><b>Độ sáng tổng</b></td><td>Làm cả đèn mờ đi hoặc sáng lên, giữ nguyên tỷ lệ màu.</td></tr>
       <tr><td><b>Điều chỉnh màu sắc</b></td><td>4 thanh Đỏ / Xanh lá / Xanh dương / Trắng, chỉnh mịn tới 0,1%. Có bảng chọn màu tự do.</td></tr>
       <tr><td><b>Mặc định 90%</b></td><td>Đưa cả 4 kênh về 90%, là ánh sáng trắng như lúc mới mua.</td></tr>
@@ -303,7 +331,7 @@
       <tr><td><b>Nhiệt độ / quạt</b></td><td>Xem nhiệt độ của đèn và quạt đang chạy hay nghỉ.</td></tr>
       <tr><td><b>Wi-Fi</b></td><td>Cho đèn vào Wi-Fi nhà để tự lấy giờ chuẩn. Xem <a href="#wifi">mục 7</a>.</td></tr>
     </table></div>
-    <p>Khi đèn đang sáng, kéo thanh trượt là màu đổi ngay để bạn canh màu. Chỉ lúc bật hoặc tắt hẳn đèn mới chuyển dần.</p>
+    <p>Khi đèn đang sáng, kéo thanh trượt là màu đổi ngay để bạn canh màu. Chỉ lúc bật hoặc tắt hẳn đèn mới chuyển dần. Màu chỉnh trên điện thoại <b>tự được lưu</b>, không cần bấm OK như với remote.</p>
   </section>
 
   <!-- 5 -->
@@ -382,13 +410,23 @@
     <h2><span class="n">8</span> Gặp sự cố</h2>
 
     <details><summary>Remote bấm không ăn</summary>
-      <p>Thay pin remote. Hướng remote thẳng vào đèn, không để vật gì che mắt nhận của đèn, và đứng gần hơn. Nếu remote chỉ ăn khi đứng rất gần, hãy liên hệ nơi bán.</p></details>
+      <ul>
+        <li>Có thể remote đang <b>bị khoá</b> cho đèn này: bấm <kbd>LOCK</kbd> một lần. Nếu đèn nháy <span class="flash g">xanh lá 2 lần</span> là đã mở khoá.</li>
+        <li>Thay pin remote. Hướng remote thẳng vào đèn, không để vật gì che mắt nhận của đèn, và đứng gần hơn.</li>
+        <li>Nếu remote chỉ ăn khi đứng rất gần, hãy liên hệ nơi bán.</li>
+      </ul></details>
+
+    <details><summary>Cúp điện xong, đèn không sáng đúng màu vừa chỉnh</summary>
+      <p>Màu chỉnh bằng remote chưa được lưu. Sau khi chỉnh, nhớ bấm <kbd>OK</kbd>; đèn nháy <span class="flash b">xanh dương 2 lần</span> là đã lưu.</p></details>
 
     <details><summary>Đèn rất mờ, trông như đã tắt</summary>
-      <p>Có thể nút <kbd>▼</kbd> đã bị giữ tới mức thấp nhất. Bấm <kbd>0</kbd> hoặc <kbd>5</kbd> để đèn sáng lại bình thường.</p></details>
+      <p>Có thể nút <kbd>−</kbd> đã bị giữ tới mức thấp nhất. Bấm <kbd>80%</kbd> hoặc <kbd>100%</kbd> để đèn sáng lại bình thường.</p></details>
 
     <details><summary>Đèn bị ám một màu lạ</summary>
-      <p>Có thể một kênh màu đã bị chỉnh riêng. Bấm <kbd>0</kbd> để đưa cả 4 kênh về 90%, đèn sẽ trắng lại.</p></details>
+      <p>Có thể một kênh màu đã bị chỉnh riêng. Bấm <kbd>100%</kbd> (hoặc <kbd>80%</kbd>, <kbd>50%</kbd>) để cả 4 kênh về cùng mức, đèn sẽ trắng lại. Bấm <kbd>OK</kbd> để lưu.</p></details>
+
+    <details><summary>Bấm + / − mà chỉ một màu thay đổi</summary>
+      <p>Bạn đang ở chế độ chỉnh riêng kênh (đã bấm <kbd>R</kbd>, <kbd>G</kbd> hoặc <kbd>B</kbd>). Bấm <kbd>OK</kbd> để quay lại chỉnh độ sáng cả đèn.</p></details>
 
     <details><summary>Điện thoại không tìm thấy đèn <code>CitoLedSmart…</code></summary>
       <ul>
@@ -406,7 +444,7 @@
       <p>Đứng gần đèn hơn. Càng ít tường chắn giữa điện thoại và đèn thì kết nối càng ổn định.</p></details>
 
     <details><summary>Hẹn giờ không chạy</summary>
-      <p>Thường là do đèn chưa biết giờ sau khi cúp điện. Mở trang điều khiển và bấm Kết nối một lần, hoặc cài Wi-Fi để đèn tự lấy giờ. Xem <a href="#hen-gio">mục 6</a> và <a href="#wifi">mục 7</a>.</p></details>
+      <p>Thường là do đèn chưa biết giờ sau khi cúp điện. Khi đó bấm nút hẹn giờ trên remote sẽ thấy đèn nháy <span class="flash r">đỏ nhanh 3 lần</span>. Mở trang điều khiển và bấm Kết nối một lần, hoặc cài Wi-Fi để đèn tự lấy giờ. Xem <a href="#hen-gio">mục 6</a> và <a href="#wifi">mục 7</a>.</p></details>
 
     <details><summary>Một đèn trong nhóm báo “Không phản hồi”</summary>
       <p>Kiểm tra đèn đó có điện không, rồi bấm nút làm mới ⟳. Nếu đèn ở xa hoặc cách nhiều tường, hãy liên hệ nơi bán để được cài chuyển tiếp.</p></details>
@@ -434,11 +472,15 @@
     <h2><span class="n">10</span> Tra nhanh nút remote</h2>
     <div class="table-wrap"><table>
       <tr><th>Nút</th><th>Tác dụng</th></tr>
-      <tr><td><kbd>OK</kbd></td><td>Bật / tắt đèn (chuyển dần 3 giây)</td></tr>
-      <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>*</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>0</kbd> <kbd>5</kbd> <kbd>#</kbd></td><td>Mức sáng 20 / 40 / 50 / 60 / 80 / 90 / 100 / 100%</td></tr>
-      <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></td><td>Chọn kênh Đỏ / Xanh lá / Xanh dương / Trắng (đèn nháy báo 1 giây)</td></tr>
-      <tr><td><kbd>►</kbd> <kbd>◄</kbd></td><td>Tăng / giảm 5% <b>riêng kênh đang chọn</b> (giữ được)</td></tr>
-      <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>Tăng / giảm 5% <b>cả đèn</b> (giữ được)</td></tr>
+      <tr><td><kbd>ON</kbd> / <kbd>OFF</kbd></td><td>Bật / tắt đèn (chuyển dần 3 giây)</td></tr>
+      <tr><td><kbd>50%</kbd> <kbd>80%</kbd> <kbd>100%</kbd></td><td>Cả 4 kênh về cùng mức, ánh sáng trắng</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>Tăng / giảm 5% cả đèn, hoặc riêng kênh đang chọn (giữ được)</td></tr>
+      <tr><td><kbd>R</kbd> <kbd>G</kbd> <kbd>B</kbd></td><td>Chọn kênh Đỏ / Xanh lá / Xanh dương để chỉnh riêng</td></tr>
+      <tr><td><kbd>OK</kbd></td><td><b>Lưu màu</b>, và đưa <kbd>+</kbd> / <kbd>−</kbd> về chỉnh cả đèn</td></tr>
+      <tr><td><kbd>8~12h</kbd></td><td>Hẹn bật 8:00, tắt 12:00 hằng ngày</td></tr>
+      <tr><td><kbd>13~17h</kbd></td><td>Hẹn bật 13:00, tắt 17:00 hằng ngày</td></tr>
+      <tr><td><kbd>RESET</kbd></td><td>Huỷ hẹn giờ của remote, đèn về trắng 90%</td></tr>
+      <tr><td><kbd>LOCK</kbd></td><td>Khoá / mở khoá remote cho đèn này</td></tr>
     </table></div>
     <p>Trang điều khiển: <a href="../">duy2kne.github.io/Cito_Smart_Light</a>. Trên Android và máy tính, dùng Chrome; trên iPhone/iPad, dùng <b>Bluefy</b>.</p>
   </section>
