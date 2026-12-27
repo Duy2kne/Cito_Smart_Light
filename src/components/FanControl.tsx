@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { FAN_OVERHEAT_C } from '../utils/fanUtils';
 
 const PRESETS = [50, 70, 85, 100];
 
@@ -12,7 +11,6 @@ interface FanControlProps {
   /** Đèn đang sáng; đèn tắt thì quạt nghỉ */
   lightOn: boolean;
   fanDuty: number;
-  tempC?: number;
   onSetFan: (value: number) => void;
 }
 
@@ -22,7 +20,6 @@ export function FanControl({
   outdatedCount,
   lightOn,
   fanDuty,
-  tempC,
   onSetFan,
 }: FanControlProps) {
   const enabled = isConnected && supported;
@@ -60,7 +57,6 @@ export function FanControl({
   };
 
   const level = draft ?? fanDuty;
-  const overheat = enabled && tempC !== undefined && tempC >= FAN_OVERHEAT_C;
 
   return (
     <div className="mt-4 pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
@@ -124,11 +120,6 @@ export function FanControl({
         </div>
       )}
 
-      {overheat && (
-        <p className="mt-3 text-xs font-semibold text-rose-600 dark:text-rose-400">
-          Đèn đang quá nóng nên quạt tự chạy 100% cho tới khi nguội.
-        </p>
-      )}
       {enabled && outdatedCount > 0 && (
         <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">
           {outdatedCount} đèn đang chọn dùng firmware cũ nên không nhận lệnh quạt.
