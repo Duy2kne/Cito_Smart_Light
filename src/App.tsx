@@ -223,6 +223,12 @@ export default function App() {
     bleService.sendChanges({ [channel]: intVal });
   };
 
+  // Thanh "Tất cả": đổi 4 kênh cùng lúc, gom lại khi đang kéo như thanh từng kênh
+  const handleScaleChannels = (changes: { r: number; g: number; b: number; cw: number }) => {
+    patchView(changes);
+    bleService.sendChanges(changes);
+  };
+
   // Đặt tất cả các kênh về cùng một giá trị (ví dụ: Mặc định 90%)
   const handleSetAllChannels = (value: number) => {
     triggerHaptic();
@@ -374,6 +380,7 @@ export default function App() {
             onChannelChange={handleChannelChange}
             onSetAllChannels={handleSetAllChannels}
             onSetRgbCw={handleSetRgbCw}
+            onScaleChannels={handleScaleChannels}
             onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
           />
         </FixtureVisualizer>
