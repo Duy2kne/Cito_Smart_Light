@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Power, Sparkles, Zap, Thermometer, Wind } from 'lucide-react';
-import { getFixtureColorCSS } from '../utils/colorUtils';
+import { getFixtureColorCSS, getLampLight } from '../utils/colorUtils';
 
 interface FixtureVisualizerProps {
   power: number;
@@ -44,6 +44,15 @@ const LAMP_RIM_LOW_PX = Math.round((RING.y + RING.h + RING.ry) * LAMP_SCALE);
 // không loe ra ngoài đường kính vành đèn
 const BEAM_BLUR_PX = 4;
 const BEAM_TOP_HALF_PX = LAMP_HALF_W_PX - BEAM_BLUR_PX - 1;
+// Khoảng trống dưới thân đèn cho chùm sáng (px)
+const BEAM_SPACE_PX = 96;
+// Góc loe mỗi bên cố định, tính bằng px nên chùm sáng KHÔNG rộng ra theo bề
+// ngang màn hình (trước đây loe gần hết khung, trông sáng hơn đèn thật)
+const BEAM_SPREAD_DEG = 25;
+const BEAM_HEIGHT_PX = Math.round(152 * LAMP_SCALE) - LAMP_BOTTOM_PX + BEAM_SPACE_PX;
+const BEAM_BOTTOM_HALF_PX = Math.round(
+  BEAM_TOP_HALF_PX + BEAM_HEIGHT_PX * Math.tan((BEAM_SPREAD_DEG * Math.PI) / 180)
+);
 
 function StainlessLamp({ lit, color, glow }: { lit: boolean; color: string; glow: number }) {
   const ringBot = RING.y + RING.h;
@@ -158,7 +167,10 @@ export function FixtureVisualizer({
 }: FixtureVisualizerProps) {
   const isLampOn = power === 1 && bri > 0;
   const { cssColor, hex, intensityPercent } = getFixtureColorCSS(r, g, b, cw, bri, power);
-  const lightOpacity = Math.max(0.3, (bri / 100) * 0.8);
+  // Màu ánh sáng và độ đậm tách riêng: độ đậm đi theo đúng % sáng đang cài
+  const { color: lightColor, level } = getLampLight(r, g, b, cw, bri, power);
+  const isLit = level > 0;
+  const lightOpacity = isLit ? 0.06 + 0.74 * (level / 100) : 0;
 
   return (
     <div className="backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-3xl p-4 sm:p-5 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all overflow-hidden relative">
@@ -209,13 +221,13 @@ export function FixtureVisualizer({
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_var(--tw-gradient-stops))] from-zinc-900/70 via-zinc-950 to-black pointer-events-none" />
 
         {/* Quầng sáng dịu phía DƯỚI đèn (không phủ quanh thân đèn) */}
-        {isLampOn && (
+        {isLit && (
           <div
-            className="absolute left-1/2 -translate-x-1/2 w-56 h-24 rounded-full pointer-events-none transition-all duration-500"
+            className="absolute left-1/2 -translate-x-1/2 w-40 h-24 rounded-full pointer-events-none transition-all duration-500"
             style={{
               top: `${LAMP_RIM_LOW_PX + 28}px`,
-              backgroundColor: cssColor,
-              opacity: lightOpacity * 0.35,
+              backgroundColor: lightColor,
+              opacity: lightOpacity * 0.3,
               filter: 'blur(24px)', // nhỏ vừa đủ để không loang ngược lên hai bên thân đèn
             }}
           />
@@ -226,7 +238,7 @@ export function FixtureVisualizer({
               ngay đáy vành inox -> phần trên bị thân đèn che, chỉ thấy ánh sáng
               tràn ra từ dưới mép đèn. */}
           <div className="relative w-full flex flex-col items-center">
-            {isLampOn && (
+            {isLit && (
               <>
                 {/* Chùm sáng hình nón: làm mờ ở lớp NGOÀI để mép mềm (blur rồi
                     clip-path cùng 1 lớp sẽ bị cắt sắc cạnh) */}
@@ -237,8 +249,8 @@ export function FixtureVisualizer({
                   <div
                     className="w-full h-full transition-all duration-300"
                     style={{
-                      clipPath: `polygon(calc(50% - ${BEAM_TOP_HALF_PX}px) 0%, calc(50% + ${BEAM_TOP_HALF_PX}px) 0%, 94% 100%, 6% 100%)`,
-                      background: `linear-gradient(to bottom, ${cssColor} 0%, ${cssColor} 8%, transparent 96%)`,
+                      clipPath: `polygon(calc(50% - ${BEAM_TOP_HALF_PX}px) 0%, calc(50% + ${BEAM_TOP_HALF_PX}px) 0%, calc(50% + ${BEAM_BOTTOM_HALF_PX}px) 100%, calc(50% - ${BEAM_BOTTOM_HALF_PX}px) 100%)`,
+                      background: `linear-gradient(to bottom, ${lightColor} 0%, ${lightColor} 8%, transparent 96%)`,
                       opacity: lightOpacity * 0.75,
                     }}
                   />
@@ -250,25 +262,32 @@ export function FixtureVisualizer({
                     top: `${LAMP_BOTTOM_PX + 2}px`,
                     width: `${BEAM_TOP_HALF_PX * 2}px`,
                     height: `${LAMP_RIM_LOW_PX - LAMP_BOTTOM_PX + 6}px`,
-                    backgroundColor: cssColor,
+                    backgroundColor: lightColor,
                     opacity: Math.min(1, lightOpacity * 1.1),
                     filter: `blur(${BEAM_BLUR_PX}px)`,
                   }}
                 />
                 {/* Vũng sáng trên mặt nước / mặt bàn */}
                 <div
-                  className="absolute bottom-1 left-1/2 -translate-x-1/2 z-0 w-4/5 h-3 rounded-[50%] blur-md pointer-events-none transition-all duration-300"
-                  style={{ backgroundColor: cssColor, opacity: lightOpacity * 0.7 }}
+                  className="absolute bottom-1 left-1/2 -translate-x-1/2 z-0 h-3 rounded-[50%] blur-md pointer-events-none transition-all duration-300"
+                  style={{
+                    width: `${BEAM_BOTTOM_HALF_PX * 1.7}px`,
+                    backgroundColor: lightColor,
+                    opacity: lightOpacity * 0.4,
+                  }}
                 />
               </>
             )}
 
             <div className="relative z-10">
-              <StainlessLamp lit={isLampOn} color={cssColor} glow={lightOpacity} />
+              <StainlessLamp lit={isLit} color={lightColor} glow={lightOpacity} />
             </div>
 
             {/* Khoảng cho chùm sáng chiếu xuống */}
-            <div className="relative z-10 w-full h-24 flex items-center justify-center pointer-events-none">
+            <div
+              className="relative z-10 w-full flex items-center justify-center pointer-events-none"
+              style={{ height: `${BEAM_SPACE_PX}px` }}
+            >
               {!isLampOn && <span className="text-xs text-zinc-500">Đèn đang tắt</span>}
             </div>
           </div>
