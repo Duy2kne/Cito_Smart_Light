@@ -424,7 +424,6 @@ export default function App() {
             outdatedCount={fanOutdated}
             lightOn={isLightOn(view)}
             fanDuty={view.fanDuty ?? 0}
-            tempC={view.tempC}
             onSetFan={handleSetFan}
           />
         </TelemetryGauges>
