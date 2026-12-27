@@ -3,6 +3,9 @@ import type { PointerEvent as RPointerEvent, MouseEvent as RMouseEvent } from 'r
 import { Palette, RotateCcw, Power, Copy, Check, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import { getChannelHex, hexToRgbPercent, hueToRgbPercent } from '../utils/colorUtils';
 
+type ChannelKey = 'r' | 'g' | 'b' | 'cw';
+type ChannelValues = Record<ChannelKey, number>;
+
 interface ChannelSlidersProps {
   r: number;
   g: number;
@@ -12,6 +15,8 @@ interface ChannelSlidersProps {
   onChannelChange: (channel: 'r' | 'g' | 'b' | 'cw', value: number) => void;
   onSetAllChannels?: (value: number) => void;
   onSetRgbCw?: (r: number, g: number, b: number, cw?: number) => void;
+  /** Thanh "Tất cả": đổi 4 kênh cùng lúc khi đang kéo (gửi gom lại, không gửi từng nấc) */
+  onScaleChannels?: (v: ChannelValues) => void;
   onTogglePower?: () => void;
   /** Nhúng trong khung mô phỏng đèn: không khung riêng, không tiêu đề,
    *  hàng nút nhanh (Bật nguồn / Mặc định 90% / 0% / 100%) nằm dưới 4 kênh */
@@ -39,6 +44,7 @@ export function ChannelSliders({
   onChannelChange,
   onSetAllChannels,
   onSetRgbCw,
+  onScaleChannels,
   onTogglePower,
   embedded = false,
 }: ChannelSlidersProps) {
@@ -112,6 +118,9 @@ export function ChannelSliders({
     cw: Math.round(cw),
   };
 
+  const valuesRef = useRef({ ...values, all: 0 });
+  valuesRef.current = { ...values, all: Math.max(values.r, values.g, values.b, values.cw) };
+
   // Chọn màu trực tiếp từ dải màu quang phổ (Spectrum Hue Bar)
   const handleHueBarChange = (hue: number) => {
     setHueValue(hue);
@@ -157,16 +166,51 @@ export function ChannelSliders({
     }
   };
 
-  const handleStep = (channel: 'r' | 'g' | 'b' | 'cw', delta: number) => {
-    const current = values[channel];
+  // --- Thanh "Tất cả": tăng/giảm 4 kênh theo cùng tỷ lệ nên giữ nguyên màu ---
+  // Số hiển thị là kênh sáng nhất. Tỷ lệ lấy từ mixRef (màu trước khi kéo) chứ
+  // không từ giá trị đã làm tròn, để kéo xuống thấp hoặc về 0 rồi kéo lên lại
+  // vẫn ra đúng màu cũ.
+  const allValue = valuesRef.current.all;
+  const mixRef = useRef<ChannelValues>({ r: 100, g: 100, b: 100, cw: 100 });
+  const lastScaledRef = useRef<ChannelValues | null>(null);
+  const draggingAll = useRef(false);
+
+  // Màu vừa bị đổi ở nơi khác (thanh riêng, remote...) -> lấy làm tỷ lệ mới
+  const syncMix = () => {
+    const cur = valuesRef.current;
+    const last = lastScaledRef.current;
+    const same = last && cur.r === last.r && cur.g === last.g && cur.b === last.b && cur.cw === last.cw;
+    if (!same && cur.all > 0) mixRef.current = { r: cur.r, g: cur.g, b: cur.b, cw: cur.cw };
+  };
+
+  const handleAllChange = (value: number) => {
+    const target = Math.max(0, Math.min(100, Math.round(value)));
+    if (!draggingAll.current) syncMix();
+    const mix = mixRef.current;
+    const top = Math.max(mix.r, mix.g, mix.b, mix.cw);
+    const scale = (v: number) => Math.round((v * target) / top);
+    const next = { r: scale(mix.r), g: scale(mix.g), b: scale(mix.b), cw: scale(mix.cw) };
+    lastScaledRef.current = next;
+    if (onScaleChannels) onScaleChannels(next);
+    else (Object.keys(next) as ChannelKey[]).forEach((k) => onChannelChange(k, next[k]));
+  };
+
+  const applyValue = (channel: ChannelKey | 'all', value: number) => {
+    if (channel === 'all') handleAllChange(value);
+    else onChannelChange(channel, value);
+  };
+
+  const handleStep = (channel: ChannelKey | 'all', delta: number) => {
+    const current = valuesRef.current[channel];
     const next = Math.max(0, Math.min(100, Math.round(current + delta)));
-    onChannelChange(channel, next);
+    applyValue(channel, next);
   };
 
   // --- Nút -/+ (bản gọn): bấm = 5% (giống remote), GIỮ = chạy liên tục ---
   const STEP = 5;
-  const valuesRef = useRef(values);
-  valuesRef.current = values;
+  // Giữ nút: luôn gọi hàm của lần vẽ mới nhất
+  const applyRef = useRef(applyValue);
+  applyRef.current = applyValue;
   const holdTimer = useRef<number | null>(null);
   const stopHold = () => {
     if (holdTimer.current !== null) {
@@ -174,20 +218,20 @@ export function ChannelSliders({
       holdTimer.current = null;
     }
   };
-  const startHold = (channel: 'r' | 'g' | 'b' | 'cw', delta: number) => {
+  const startHold = (channel: ChannelKey | 'all', delta: number) => {
     stopHold();
     const tick = (delay: number) => {
       const cur = valuesRef.current[channel];
       const next = Math.max(0, Math.min(100, cur + delta));
       if (next === cur) return;
-      onChannelChange(channel, next);
+      applyRef.current(channel, next);
       holdTimer.current = window.setTimeout(() => tick(150), delay);
     };
     tick(400); // bước đầu ngay, giữ quá 0.4s thì chạy liên tục
   };
   useEffect(() => stopHold, []);
 
-  const holdProps = (channel: 'r' | 'g' | 'b' | 'cw', delta: number) => ({
+  const holdProps = (channel: ChannelKey | 'all', delta: number) => ({
     type: 'button' as const,
     onPointerDown: (e: RPointerEvent) => {
       e.preventDefault();
@@ -302,6 +346,45 @@ export function ChannelSliders({
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
           </button>
+        </div>
+
+        {/* Tất cả các màu: 1 thanh chỉnh cả 4 kênh */}
+        <div className="flex items-center gap-1.5 px-2 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
+          <span className="flex items-center gap-1.5 w-[70px] shrink-0">
+            <SlidersHorizontal className="w-3 h-3 shrink-0 text-cyan-600 dark:text-cyan-400" />
+            <span className="text-[11px] font-bold truncate text-cyan-700 dark:text-cyan-300">Tất cả</span>
+          </span>
+          <button {...holdProps('all', -STEP)} id="ch-all-minus" disabled={allValue <= 0} className={stepBtn} title="Giảm tất cả các màu (giữ để giảm liên tục)">
+            −
+          </button>
+          <input
+            id="slider-ch-all"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={allValue}
+            aria-label="Độ sáng tất cả các màu"
+            onPointerDown={() => {
+              // Chốt màu hiện tại rồi giữ nguyên tỷ lệ suốt lần kéo này
+              syncMix();
+              draggingAll.current = true;
+            }}
+            onPointerUp={() => (draggingAll.current = false)}
+            onPointerCancel={() => (draggingAll.current = false)}
+            onBlur={() => (draggingAll.current = false)}
+            onChange={(e) => handleAllChange(parseInt(e.target.value, 10))}
+            className="flex-1 min-w-0 h-2.5 rounded-lg appearance-none cursor-pointer accent-cyan-500 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-500 border border-zinc-300/80 dark:border-white/20"
+            style={{
+              background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${allValue}%, rgba(120, 120, 130, 0.25) ${allValue}%, rgba(120, 120, 130, 0.25) 100%)`,
+            }}
+          />
+          <button {...holdProps('all', STEP)} id="ch-all-plus" disabled={allValue >= 100} className={stepBtn} title="Tăng tất cả các màu (giữ để tăng liên tục)">
+            +
+          </button>
+          <span className="w-10 shrink-0 text-right pr-1 text-[11px] font-mono font-bold text-zinc-900 dark:text-zinc-100">
+            {allValue}%
+          </span>
         </div>
 
         {/* 4 kênh: mỗi kênh 1 dòng */}
