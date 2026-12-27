@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ScheduleData, ScheduleSlot } from '../types';
 import {
   Calendar,
   Clock,
-  Power,
   Sparkles,
   Check,
-  Edit2,
   RefreshCw,
   RotateCcw,
   AlertTriangle,
@@ -38,6 +37,9 @@ interface ScheduleManagerProps {
   onSaveSlot: (slot: ScheduleSlot) => void;
   onRefreshSchedule: () => void;
 }
+
+// Đèn chỉ lưu được 6 mốc (SCHEDULE_COUNT trong firmware)
+const MAX_SLOTS = 6;
 
 const WEEKDAYS = [
   { bit: 1, label: 'T2', name: 'Thứ Hai', mask: 2 },
@@ -130,6 +132,8 @@ export function ScheduleManager({
       }
     }
   });
+
+  const isFull = configuredSlots.length >= MAX_SLOTS;
 
   // Tìm index tiếp theo chưa dùng
   const getNextAvailableIndex = () => {
@@ -230,10 +234,10 @@ export function ScheduleManager({
   };
 
   const formatDaysText = (daysMask: number) => {
-    if (daysMask === 127) return 'Hằng ngày';
+    // Firmware coi 0 (không chọn thứ nào) là chạy mọi ngày
+    if (daysMask === 127 || daysMask === 0) return 'Hằng ngày';
     if (daysMask === 62) return 'Thứ 2 - Thứ 6';
     if (daysMask === 65) return 'Thứ 7 & Chủ Nhật';
-    if (daysMask === 0) return 'Không lặp lại';
 
     const activeDays: string[] = [];
     WEEKDAYS.forEach((d) => {
@@ -241,7 +245,7 @@ export function ScheduleManager({
         activeDays.push(d.label);
       }
     });
-    return activeDays.join(', ') || 'Không lặp';
+    return activeDays.join(', ');
   };
 
   const toggleDayInDraft = (mask: number) => {
@@ -266,7 +270,7 @@ export function ScheduleManager({
   });
 
   return (
-    <div className="backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-2xl p-5 sm:p-6 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all space-y-5">
+    <div className="backdrop-blur-xl bg-white/70 dark:bg-zinc-900/60 rounded-2xl p-4 sm:p-5 border border-zinc-200/80 dark:border-white/[0.08] shadow-lg shadow-zinc-900/5 dark:shadow-2xl dark:shadow-black/40 transition-all space-y-3">
       {/* HEADER: Tiêu đề + Nút Đọc Lại + Nút Bật/Tắt Báo Thức */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -312,12 +316,10 @@ export function ScheduleManager({
       </div>
 
       {/* THANH ĐỒNG HỒ THỜI GIAN THỰC & ĐỒNG BỘ GIỜ ĐÈN */}
-      <div className="p-4 rounded-2xl backdrop-blur-md bg-gradient-to-r from-zinc-100/90 via-zinc-50/80 to-zinc-100/90 dark:from-zinc-950/60 dark:via-zinc-900/40 dark:to-zinc-950/60 border border-zinc-200/80 dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="px-3 py-2 rounded-xl backdrop-blur-md bg-gradient-to-r from-zinc-100/90 via-zinc-50/80 to-zinc-100/90 dark:from-zinc-950/60 dark:via-zinc-900/40 dark:to-zinc-950/60 border border-zinc-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/* Khối giờ điện thoại */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20">
-            <Clock className="w-5 h-5 text-indigo-500" />
-          </div>
+          <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider font-mono font-bold text-zinc-500 dark:text-zinc-400">
@@ -329,7 +331,7 @@ export function ScheduleManager({
               </span>
             </div>
             <div className="flex items-baseline gap-2 font-mono">
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
+              <span className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
                 {timeString}
               </span>
               <span className="text-xs text-zinc-500 dark:text-zinc-400 font-sans capitalize hidden sm:inline">
@@ -340,7 +342,7 @@ export function ScheduleManager({
         </div>
 
         {/* Khối giờ của đèn & Nút đồng bộ */}
-        <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-zinc-200/60 dark:border-white/[0.06] flex-wrap">
+        <div className="flex items-center justify-between sm:justify-end gap-3 flex-wrap">
           <div className="flex flex-col sm:items-end">
             <span className="text-[11px] uppercase tracking-wider font-mono font-bold text-zinc-500 dark:text-zinc-400">
               Đồng Hồ Trên Đèn (C3)
@@ -419,275 +421,148 @@ export function ScheduleManager({
         </div>
       )}
 
-      {/* 2 NÚT NHẤN THÊM MỐC HẸN GIỜ: BẬT (ON) & TẮT (OFF) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {/* NÚT 1: HẸN GIỜ BẬT (ON) */}
+      {/* THÊM MỐC: BẬT (ON) & TẮT (OFF) */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           id="add-on-timer-btn"
           onClick={handleAddOnTimer}
-          disabled={!isConnected}
-          className="flex items-center justify-center gap-3 p-4 rounded-2xl border border-emerald-500/30 dark:border-emerald-500/20 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/5 hover:from-emerald-500/20 hover:to-teal-500/20 text-emerald-700 dark:text-emerald-300 font-bold transition-all shadow-sm hover:shadow-md hover:shadow-emerald-500/10 active:scale-98 disabled:opacity-40 cursor-pointer text-left"
+          disabled={!isConnected || isFull}
+          className="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all active:scale-98 disabled:opacity-40 cursor-pointer"
         >
-          <div className="p-2.5 rounded-xl bg-emerald-500 text-white shadow-xs shrink-0">
-            <Sun className="w-5 h-5" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-1.5 text-sm sm:text-base">
-              <Plus className="w-4 h-4" />
-              <span>Hẹn Giờ Bật (ON)</span>
-            </div>
-            <p className="text-xs font-normal text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
-              Tự động mở đèn sáng
-            </p>
-          </div>
+          <Plus className="w-3.5 h-3.5 shrink-0" />
+          <span>Hẹn Giờ Bật (ON)</span>
         </button>
-
-        {/* NÚT 2: HẸN GIỜ TẮT (OFF) */}
         <button
           id="add-off-timer-btn"
           onClick={handleAddOffTimer}
-          disabled={!isConnected}
-          className="flex items-center justify-center gap-3 p-4 rounded-2xl border border-rose-500/30 dark:border-rose-500/20 bg-gradient-to-r from-rose-500/10 via-pink-500/10 to-rose-500/5 hover:from-rose-500/20 hover:to-pink-500/20 text-rose-700 dark:text-rose-300 font-bold transition-all shadow-sm hover:shadow-md hover:shadow-rose-500/10 active:scale-98 disabled:opacity-40 cursor-pointer text-left"
+          disabled={!isConnected || isFull}
+          className="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-xs font-bold transition-all active:scale-98 disabled:opacity-40 cursor-pointer"
         >
-          <div className="p-2.5 rounded-xl bg-rose-500 text-white shadow-xs shrink-0">
-            <Moon className="w-5 h-5" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-1.5 text-sm sm:text-base">
-              <Plus className="w-4 h-4" />
-              <span>Hẹn Giờ Tắt (OFF)</span>
-            </div>
-            <p className="text-xs font-normal text-rose-600/80 dark:text-rose-400/80 mt-0.5">
-              Tự động tắt toàn bộ đèn
-            </p>
-          </div>
+          <Plus className="w-3.5 h-3.5 shrink-0" />
+          <span>Hẹn Giờ Tắt (OFF)</span>
         </button>
       </div>
 
-      {/* DANH SÁCH CÁC MỐC HẸN GIỜ ĐÃ THÊM */}
+      {/* DANH SÁCH MỐC: mỗi mốc 1 dòng, bấm vào dòng để sửa */}
       {configuredSlots.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-mono">
-            <span>Danh Sách Mốc Hẹn Giờ ({configuredSlots.length})</span>
-            <span className="text-[11px] text-zinc-400 font-normal">Nhấn nút trên để thêm mốc</span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="font-semibold">
+              Mốc hẹn giờ ({configuredSlots.length}/{MAX_SLOTS})
+            </span>
+            <span>{isFull ? 'Đã đủ, xóa bớt để thêm mốc mới' : 'Bấm vào mốc để sửa'}</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {configuredSlots.map((slot) => {
               const isTurnOn = slot.act === 1;
               const isSlotEnabled = slot.en === 1;
+              const isActive = isSlotEnabled && isMasterEnabled;
               const timeStr = `${slot.h.toString().padStart(2, '0')}:${slot.m.toString().padStart(2, '0')}`;
               const preview = getFixtureColorCSS(slot.r, slot.g, slot.b, slot.cw, slot.bri, 1);
-              const isAfternoon = slot.h >= 12;
+              const actionText = isTurnOn ? 'Bật đèn' : 'Tắt đèn';
+              const tone = isTurnOn
+                ? {
+                    card: 'bg-emerald-500/[0.05] border-emerald-500/40',
+                    icon: 'text-emerald-600 dark:text-emerald-400',
+                    toggle: 'bg-emerald-600',
+                  }
+                : {
+                    card: 'bg-rose-500/[0.05] border-rose-500/40',
+                    icon: 'text-rose-600 dark:text-rose-400',
+                    toggle: 'bg-rose-600',
+                  };
 
-              if (isTurnOn) {
-                // ================= CARD MỐC HẸN GIỜ BẬT (ON) =================
-                return (
-                  <div
-                    key={slot.idx}
-                    className={`p-5 rounded-2xl border backdrop-blur-lg transition-all flex flex-col justify-between relative overflow-hidden ${
-                      isSlotEnabled && isMasterEnabled
-                        ? 'bg-emerald-500/[0.04] dark:bg-emerald-950/20 border-emerald-500/40 shadow-md shadow-emerald-500/5'
-                        : 'bg-zinc-50/70 dark:bg-zinc-950/30 border-zinc-200/80 dark:border-white/[0.08] opacity-75'
+              return (
+                <div
+                  key={slot.idx}
+                  className={`flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-xl border transition-colors ${
+                    isActive
+                      ? tone.card
+                      : 'bg-zinc-50/70 dark:bg-zinc-950/30 border-zinc-200/80 dark:border-white/[0.08]'
+                  }`}
+                >
+                  <button
+                    id={`edit-slot-${slot.idx}-btn`}
+                    onClick={() => handleEditSlot(slot)}
+                    disabled={!isConnected}
+                    aria-label={`Sửa mốc ${timeStr} ${actionText}`}
+                    title={
+                      isTurnOn && slot.scene === 1
+                        ? `Đỏ ${slot.r}% • Xanh lá ${slot.g}% • Xanh dương ${slot.b}% • Trắng ${slot.cw}% • Độ sáng ${slot.bri}%`
+                        : 'Bấm để sửa'
+                    }
+                    className={`flex-1 min-w-0 flex items-center gap-2.5 py-1 text-left rounded-lg cursor-pointer disabled:cursor-not-allowed ${
+                      isActive ? '' : 'opacity-60'
                     }`}
                   >
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-emerald-500 text-white shadow-xs">
-                          <Sun className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
-                            Hẹn Giờ Bật (ON)
-                          </span>
-                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                            Tự động mở đèn sáng
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {/* Nút Bật/Tắt mốc */}
-                        <button
-                          id={`toggle-slot-${slot.idx}-btn`}
-                          onClick={() => onSaveSlot({ ...slot, en: isSlotEnabled ? 0 : 1 })}
-                          disabled={!isConnected}
-                          className={`px-3 py-1 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 ${
-                            isSlotEnabled
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'backdrop-blur-md bg-zinc-200/80 dark:bg-white/[0.08] text-zinc-500 dark:text-zinc-400'
-                          }`}
-                        >
-                          <Power className="w-3 h-3" />
-                          <span>{isSlotEnabled ? 'BẬT' : 'TẮT'}</span>
-                        </button>
-
-                        {/* Nút xóa mốc */}
-                        <button
-                          id={`delete-slot-${slot.idx}-btn`}
-                          onClick={() => handleDeleteSlot(slot)}
-                          disabled={!isConnected}
-                          title="Xóa mốc hẹn giờ này"
-                          className="p-1.5 rounded-xl text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Hiển thị Giờ BẬT & Lặp lại */}
-                    <div className="py-2 flex items-baseline justify-between gap-3">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-zinc-900 dark:text-zinc-100">
-                          {timeStr}
-                        </span>
-                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase font-mono">
-                          {isAfternoon ? 'Chiều / Tối' : 'Sáng'}
-                        </span>
-                      </div>
-
-                      <div className="text-right">
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block">
-                          {formatDaysText(slot.days)}
-                        </span>
-                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {slot.scene === 1 ? `Độ sáng ${slot.bri}%` : 'Màu hiện tại'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Chi tiết kịch bản màu */}
-                    <div className="mt-2 pt-2 border-t border-emerald-500/20 flex items-center justify-between text-[11px] font-mono text-zinc-600 dark:text-zinc-300">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20"
-                          style={{ backgroundColor: preview.cssColor }}
-                        />
-                        <span>Đỏ: {slot.r}% • Lá: {slot.g}% • Dương: {slot.b}% • Trắng: {slot.cw}%</span>
-                      </div>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold font-sans">
-                        Màu tự chọn
+                    {isTurnOn ? (
+                      <Sun className={`w-4 h-4 shrink-0 ${tone.icon}`} />
+                    ) : (
+                      <Moon className={`w-4 h-4 shrink-0 ${tone.icon}`} />
+                    )}
+                    <span className="text-xl font-bold font-mono tracking-tight text-zinc-900 dark:text-zinc-100">
+                      {timeStr}
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <span className="block truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                        {actionText}
+                        {isTurnOn && slot.scene === 1 && (
+                          <span
+                            className="inline-block align-middle ml-1.5 w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/30"
+                            style={{ backgroundColor: preview.cssColor }}
+                          />
+                        )}
                       </span>
-                    </div>
+                      <span className="block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {formatDaysText(slot.days)}
+                      </span>
+                    </span>
+                  </button>
 
-                    {/* Nút Chỉnh Sửa */}
-                    <button
-                      id={`edit-slot-${slot.idx}-btn`}
-                      onClick={() => handleEditSlot(slot)}
-                      disabled={!isConnected}
-                      className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-all cursor-pointer disabled:opacity-40 active:scale-98"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      <span>Cài Đặt Giờ BẬT & Màu Sắc</span>
-                    </button>
-                  </div>
-                );
-              } else {
-                // ================= CARD MỐC HẸN GIỜ TẮT (OFF) =================
-                return (
-                  <div
-                    key={slot.idx}
-                    className={`p-5 rounded-2xl border backdrop-blur-lg transition-all flex flex-col justify-between relative overflow-hidden ${
-                      isSlotEnabled && isMasterEnabled
-                        ? 'bg-rose-500/[0.04] dark:bg-rose-950/20 border-rose-500/40 shadow-md shadow-rose-500/5'
-                        : 'bg-zinc-50/70 dark:bg-zinc-950/30 border-zinc-200/80 dark:border-white/[0.08] opacity-75'
-                    }`}
+                  {/* Bật/tắt mốc */}
+                  <button
+                    id={`toggle-slot-${slot.idx}-btn`}
+                    role="switch"
+                    aria-checked={isSlotEnabled}
+                    aria-label={`Dùng mốc ${timeStr} ${actionText}`}
+                    title={isSlotEnabled ? 'Mốc đang dùng, bấm để tạm ngưng' : 'Mốc đang tạm ngưng, bấm để dùng'}
+                    onClick={() => onSaveSlot({ ...slot, en: isSlotEnabled ? 0 : 1 })}
+                    disabled={!isConnected}
+                    className="shrink-0 h-9 px-1.5 flex items-center cursor-pointer disabled:opacity-40"
                   >
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-rose-500 text-white shadow-xs">
-                          <Moon className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="text-xs font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wide">
-                            Hẹn Giờ Tắt (OFF)
-                          </span>
-                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                            Tự động tắt toàn bộ đèn
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {/* Nút Bật/Tắt mốc */}
-                        <button
-                          id={`toggle-slot-${slot.idx}-btn`}
-                          onClick={() => onSaveSlot({ ...slot, en: isSlotEnabled ? 0 : 1 })}
-                          disabled={!isConnected}
-                          className={`px-3 py-1 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 ${
-                            isSlotEnabled
-                              ? 'bg-rose-600 text-white shadow-xs'
-                              : 'backdrop-blur-md bg-zinc-200/80 dark:bg-white/[0.08] text-zinc-500 dark:text-zinc-400'
-                          }`}
-                        >
-                          <Power className="w-3 h-3" />
-                          <span>{isSlotEnabled ? 'BẬT' : 'TẮT'}</span>
-                        </button>
-
-                        {/* Nút xóa mốc */}
-                        <button
-                          id={`delete-slot-${slot.idx}-btn`}
-                          onClick={() => handleDeleteSlot(slot)}
-                          disabled={!isConnected}
-                          title="Xóa mốc hẹn giờ này"
-                          className="p-1.5 rounded-xl text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Hiển thị Giờ TẮT & Lặp lại */}
-                    <div className="py-2 flex items-baseline justify-between gap-3">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-zinc-900 dark:text-zinc-100">
-                          {timeStr}
-                        </span>
-                        <span className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase font-mono">
-                          {isAfternoon ? 'Chiều / Tối' : 'Sáng'}
-                        </span>
-                      </div>
-
-                      <div className="text-right">
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block">
-                          {formatDaysText(slot.days)}
-                        </span>
-                        <span className="text-[11px] text-rose-500 font-medium">
-                          Tắt đèn hoàn toàn
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Chi tiết tắt */}
-                    <div className="mt-2 pt-2 border-t border-rose-500/20 flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                      <span>Ngắt nguồn đèn tự động</span>
-                      <span className="text-rose-600 dark:text-rose-400 font-bold">
-                        Chế độ ngủ
-                      </span>
-                    </div>
-
-                    {/* Nút Chỉnh Sửa */}
-                    <button
-                      id={`edit-slot-${slot.idx}-btn`}
-                      onClick={() => handleEditSlot(slot)}
-                      disabled={!isConnected}
-                      className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 transition-all cursor-pointer disabled:opacity-40 active:scale-98"
+                    <span
+                      className={`w-9 h-5 p-0.5 rounded-full transition-colors ${
+                        isSlotEnabled ? tone.toggle : 'bg-zinc-300 dark:bg-zinc-700'
+                      }`}
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      <span>Cài Đặt Giờ TẮT</span>
-                    </button>
-                  </div>
-                );
-              }
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+                          isSlotEnabled ? 'translate-x-4' : ''
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  <button
+                    id={`delete-slot-${slot.idx}-btn`}
+                    onClick={() => handleDeleteSlot(slot)}
+                    disabled={!isConnected}
+                    aria-label={`Xóa mốc ${timeStr} ${actionText}`}
+                    title="Xóa mốc này"
+                    className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              );
             })}
           </div>
         </div>
       )}
 
       {/* MODAL CÀI ĐẶT THỜI GIAN (CHO MỐC BẬT HOẶC MỐC TẮT) */}
-      {isModalOpen && editingSlot && (
+      {isModalOpen && editingSlot && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
           <div className="w-full max-w-lg backdrop-blur-2xl bg-white/95 dark:bg-zinc-900/95 rounded-3xl border border-zinc-200/80 dark:border-white/[0.12] shadow-2xl shadow-black/40 overflow-hidden">
             {/* Header Modal */}
@@ -1008,7 +883,8 @@ export function ScheduleManager({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
