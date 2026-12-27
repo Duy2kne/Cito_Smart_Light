@@ -24,6 +24,7 @@ import { ScheduleManager } from './components/ScheduleManager';
 import { WifiConfigManager } from './components/WifiConfigManager';
 import { FirmwarePortalPanel } from './components/FirmwarePortalPanel';
 import { TelemetryGauges } from './components/TelemetryGauges';
+import { FanControl } from './components/FanControl';
 import { LiveConsole } from './components/LiveConsole';
 import { IosGuideModal } from './components/IosGuideModal';
 import { ConnectionBanner } from './components/ConnectionBanner';
@@ -38,6 +39,7 @@ import {
   targetIncludesLamp,
   usedGroups,
 } from './utils/meshUtils';
+import { FAN_MIN_MESH_FW, autoFanLevel } from './utils/fanUtils';
 
 export default function App() {
   const { themeMode, toggleTheme } = useTheme();
@@ -139,8 +141,16 @@ export default function App() {
         bri: referenceLamp.bri,
         tempC: referenceLamp.tempC ?? undefined,
         fanDuty: referenceLamp.fanDuty,
+        fanMode: referenceLamp.fanMode,
       }
     : state;
+
+  // Đèn trong đích có nhận lệnh quạt không (firmware cũ thì bỏ qua lệnh này)
+  const fanLamps = meshSupported
+    ? meshLamps.filter((l) => l.online === 1 && targetIncludesLamp(target, l))
+    : [];
+  const fanOutdated = fanLamps.filter((l) => l.fw < FAN_MIN_MESH_FW).length;
+  const fanSupported = fanLamps.length > fanOutdated;
 
   const triggerHaptic = useCallback(() => {
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -188,6 +198,15 @@ export default function App() {
     const intBri = Math.max(0, Math.min(100, Math.round(bri)));
     patchView({ bri: intBri });
     bleService.sendChanges({ bri: intBri });
+  };
+
+  // Quạt: 'auto' = theo độ sáng đèn, số = chỉnh tay (%)
+  const handleSetFan = (value: 'auto' | number) => {
+    triggerHaptic();
+    patchView(
+      value === 'auto' ? { fanMode: 0, fanDuty: autoFanLevel(view) } : { fanMode: 1, fanDuty: value }
+    );
+    bleService.setFan(value);
   };
 
   // Xử lý bật tắt Gamma (0 hoặc 1)
@@ -393,7 +412,18 @@ export default function App() {
           tempC={view.tempC}
           fanDuty={view.fanDuty}
           isConnected={isConnected}
-        />
+        >
+          <FanControl
+            isConnected={isConnected}
+            supported={fanSupported}
+            outdatedCount={fanOutdated}
+            manual={view.fanMode === 1}
+            fanDuty={view.fanDuty ?? 0}
+            autoLevel={autoFanLevel(view)}
+            tempC={view.tempC}
+            onSetFan={handleSetFan}
+          />
+        </TelemetryGauges>
 
         {/* Cấu Hình Wi-Fi (Cập Nhật Thời Gian NTP) */}
         <WifiConfigManager
