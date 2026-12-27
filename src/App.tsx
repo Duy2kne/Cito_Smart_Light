@@ -39,7 +39,7 @@ import {
   targetIncludesLamp,
   usedGroups,
 } from './utils/meshUtils';
-import { FAN_MIN_MESH_FW, autoFanLevel } from './utils/fanUtils';
+import { FAN_MIN_MESH_FW, isLightOn } from './utils/fanUtils';
 
 export default function App() {
   const { themeMode, toggleTheme } = useTheme();
@@ -200,12 +200,10 @@ export default function App() {
     bleService.sendChanges({ bri: intBri });
   };
 
-  // Quạt: 'auto' = theo độ sáng đèn, số = chỉnh tay (%)
-  const handleSetFan = (value: 'auto' | number) => {
+  // Quạt: tốc độ (%) khi đèn sáng
+  const handleSetFan = (value: number) => {
     triggerHaptic();
-    patchView(
-      value === 'auto' ? { fanMode: 0, fanDuty: autoFanLevel(view) } : { fanMode: 1, fanDuty: value }
-    );
+    patchView({ fanMode: 1, fanDuty: value });
     bleService.setFan(value);
   };
 
@@ -424,9 +422,8 @@ export default function App() {
             isConnected={isConnected}
             supported={fanSupported}
             outdatedCount={fanOutdated}
-            manual={view.fanMode === 1}
+            lightOn={isLightOn(view)}
             fanDuty={view.fanDuty ?? 0}
-            autoLevel={autoFanLevel(view)}
             tempC={view.tempC}
             onSetFan={handleSetFan}
           />
