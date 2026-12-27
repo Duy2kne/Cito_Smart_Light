@@ -1,12 +1,14 @@
+import { ReactNode } from 'react';
 import { Thermometer, Fan } from 'lucide-react';
 
 interface TelemetryGaugesProps {
   tempC?: number;
   fanDuty?: number;
   isConnected: boolean;
+  children?: ReactNode;
 }
 
-export function TelemetryGauges({ tempC, fanDuty = 0, isConnected }: TelemetryGaugesProps) {
+export function TelemetryGauges({ tempC, fanDuty = 0, isConnected, children }: TelemetryGaugesProps) {
   const hasData = isConnected && tempC !== undefined && tempC > 0;
   const currentTemp = tempC !== undefined ? tempC : 0;
   const currentFanDuty = Math.round(fanDuty);
@@ -126,6 +128,8 @@ export function TelemetryGauges({ tempC, fanDuty = 0, isConnected }: TelemetryGa
           </div>
         </div>
       </div>
+
+      {children}
     </div>
   );
 }
