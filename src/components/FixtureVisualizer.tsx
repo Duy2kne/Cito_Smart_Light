@@ -48,7 +48,7 @@ const BEAM_TOP_HALF_PX = LAMP_HALF_W_PX - BEAM_BLUR_PX - 1;
 const BEAM_SPACE_PX = 96;
 // Góc loe mỗi bên cố định, tính bằng px nên chùm sáng KHÔNG rộng ra theo bề
 // ngang màn hình (trước đây loe gần hết khung, trông sáng hơn đèn thật)
-const BEAM_SPREAD_DEG = 25;
+const BEAM_SPREAD_DEG = 40;
 const BEAM_HEIGHT_PX = Math.round(152 * LAMP_SCALE) - LAMP_BOTTOM_PX + BEAM_SPACE_PX;
 const BEAM_BOTTOM_HALF_PX = Math.round(
   BEAM_TOP_HALF_PX + BEAM_HEIGHT_PX * Math.tan((BEAM_SPREAD_DEG * Math.PI) / 180)
