@@ -68,6 +68,27 @@ export function getFixtureColorCSS(
 }
 
 /**
+ * Ánh sáng để vẽ mô phỏng: màu ở độ sáng tối đa + mức sáng 0-100.
+ * Mức sáng = kênh sáng nhất × độ sáng tổng, cùng cách tính với quạt tự động.
+ */
+export function getLampLight(
+  r: number,
+  g: number,
+  b: number,
+  cw: number,
+  bri: number,
+  power: number
+): { color: string; level: number } {
+  const level = power === 1 ? (Math.max(r, g, b, cw) * bri) / 100 : 0;
+  if (level <= 0) return { color: 'rgb(0, 0, 0)', level: 0 };
+  // Chia theo thành phần lớn nhất TRƯỚC khi chặn 255, để 50% và 100% cùng một màu
+  const raw = [r * 2.55 + cw * 2.2, g * 2.55 + cw * 2.4, b * 2.55 + cw * 2.55];
+  const top = Math.max(...raw);
+  const [cr, cg, cb] = raw.map((v) => Math.round((v / top) * 255));
+  return { color: `rgb(${cr}, ${cg}, ${cb})`, level };
+}
+
+/**
  * Lấy mã màu Hex trực tiếp từ các kênh R, G, B, CW
  */
 export function getChannelHex(r: number, g: number, b: number, cw: number = 0): string {
