@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Fan } from 'lucide-react';
 import { FAN_OVERHEAT_C } from '../utils/fanUtils';
 
 const PRESETS = [20, 30, 50, 100];
@@ -73,16 +72,11 @@ export function FanControl({
     }`;
 
   return (
-    <div className="mt-4 p-4 sm:p-5 rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-          <Fan className="w-3.5 h-3.5 text-cyan-500" />
-          Điều Khiển Quạt
-        </h3>
+    <div className="mt-4 pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
         <div
           role="group"
           aria-label="Chế độ quạt"
-          className={`flex gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.07] ${
+          className={`grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.07] ${
             enabled ? '' : 'opacity-50'
           }`}
         >
@@ -108,7 +102,6 @@ export function FanControl({
             Chỉnh tay
           </button>
         </div>
-      </div>
 
       {!isConnected && (
         <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Kết nối đèn để điều khiển quạt.</p>
