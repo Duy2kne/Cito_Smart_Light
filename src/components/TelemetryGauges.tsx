@@ -65,7 +65,7 @@ export function TelemetryGauges({ tempC, fanDuty = 0, isConnected, children }: T
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         {/* Thẻ Nhiệt Độ */}
         <div className="p-4 sm:p-5 rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] flex items-center justify-between shadow-xs">
           <div className="space-y-1.5">
@@ -91,7 +91,8 @@ export function TelemetryGauges({ tempC, fanDuty = 0, isConnected, children }: T
         </div>
 
         {/* Thẻ Quạt Tản Nhiệt */}
-        <div className="p-4 sm:p-5 rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] flex items-center justify-between shadow-xs">
+        <div className="p-4 sm:p-5 rounded-2xl backdrop-blur-lg bg-zinc-50/80 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-white/[0.07] shadow-xs">
+          <div className="flex items-center justify-between">
           <div className="space-y-1.5">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Fan className="w-3.5 h-3.5 text-cyan-500" />
@@ -126,10 +127,12 @@ export function TelemetryGauges({ tempC, fanDuty = 0, isConnected, children }: T
               }}
             />
           </div>
+          </div>
+
+          {/* Điều khiển quạt */}
+          {children}
         </div>
       </div>
-
-      {children}
     </div>
   );
 }
