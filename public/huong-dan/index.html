@@ -107,7 +107,7 @@
   .legend { flex: 1; min-width: 240px; }
   .legend ul { padding-left: 18px; }
   .flash { display: inline-block; padding: 0 7px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #fff; }
-  .flash.r { background: var(--r); } .flash.g { background: var(--g); } .flash.b { background: var(--b); }
+  .flash.r { background: var(--r); } .flash.g { background: var(--g); } .flash.b { background: var(--b); } .flash.y { background: #facc15; color: #422006; }
 
   /* Bước */
   ol.steps { counter-reset: s; list-style: none; padding: 0; }
@@ -184,7 +184,7 @@
       <li>Đèn <b>sáng dần trong khoảng 8 giây</b>. Đây là chủ ý thiết kế, không phải đèn hỏng: ánh sáng lên từ từ để cá và tép không bị giật mình.</li>
       <li>Đèn <b>nhớ màu và độ sáng đã lưu</b>. Khi có điện lại sau lúc cúp điện, đèn sáng như cũ, bạn không phải chỉnh lại. Với remote, nhớ <b>bấm <kbd>OK</kbd> để lưu</b> sau khi chỉnh (xem <a href="#remote">mục 3</a>).</li>
     </ol>
-    <div class="ok"><p><b>Quạt chạy từng đợt là bình thường.</b> Bên trong đèn có quạt làm mát tự động. Đèn càng sáng, quạt chạy càng lâu: mỗi phút khoảng 12 giây khi đèn sáng đến 50%, 18 giây khi sáng 51–80%, 30 giây khi sáng 81–100%. Đèn tắt thì quạt nghỉ, đèn quá nóng thì quạt chạy liên tục. Bạn có thể tự chỉnh quạt trên trang điều khiển, nhưng nên để <b>Tự động</b> để LED bền hơn.</p></div>
+    <div class="ok"><p><b>Bật đèn là quạt chạy, tắt đèn là quạt nghỉ.</b> Quạt làm mát bên trong chạy 100% khi đèn sáng để LED bền hơn. Bạn có thể giảm tốc độ quạt trên trang điều khiển, nhưng quạt có thể kêu và đèn sẽ nóng hơn. Khi đèn quá nóng, quạt tự chạy 100%.</p></div>
   </section>
 
   <!-- 2 -->
@@ -257,8 +257,8 @@
     <p><b>Bấm một lần để bật</b> hẹn giờ, <b>bấm lần nữa để tắt</b>. Có thể bật cả hai cùng lúc để đèn sáng hai buổi sáng và chiều. Sau khi bấm, đèn nháy báo:</p>
     <ul>
       <li><span class="flash g">Xanh lá 2 lần</span>: đã bật hẹn giờ, lịch sẽ chạy.</li>
-      <li><b>Vàng 2 lần</b>: đã tắt hẹn giờ vừa bấm.</li>
-      <li><span class="flash r">Đỏ nhanh 3 lần</span>: đã lưu lịch, nhưng <b>đèn chưa biết giờ</b> (thường do vừa cúp điện) nên lịch chưa chạy được. Kết nối điện thoại với đèn một lần, hoặc cài Wi-Fi, để đèn lấy giờ (xem <a href="#hen-gio">mục 6</a>).</li>
+      <li><span class="flash r">Đỏ 2 lần</span>: đã tắt hẹn giờ vừa bấm.</li>
+      <li><span class="flash y">Vàng nhanh 3 lần</span>: đã lưu lịch, nhưng <b>đèn chưa biết giờ</b> (thường do vừa cúp điện) nên lịch chưa chạy được. Kết nối điện thoại với đèn một lần, hoặc cài Wi-Fi, để đèn lấy giờ (xem <a href="#hen-gio">mục 6</a>).</li>
     </ul>
     <p>Hai mốc hẹn giờ này cũng hiện trong phần Hẹn giờ của trang điều khiển. Muốn hẹn giờ khác, như 7:30 hay chỉ ngày thường, dùng trang điều khiển.</p>
 
@@ -275,9 +275,9 @@
       <tr><td>Đúng màu vừa chọn, 1 giây</td><td>Đã chọn kênh <kbd>R</kbd> / <kbd>G</kbd> / <kbd>B</kbd></td></tr>
       <tr><td><span class="flash b">Xanh dương</span> 2 lần</td><td><kbd>OK</kbd>: đã lưu màu</td></tr>
       <tr><td><span class="flash g">Xanh lá</span> 2 lần</td><td>Đã bật hẹn giờ, hoặc đã <b>mở khoá</b> remote</td></tr>
-      <tr><td><b>Vàng</b> 2 lần</td><td>Đã tắt hẹn giờ vừa bấm</td></tr>
-      <tr><td><span class="flash r">Đỏ</span> nhanh 3 lần</td><td>Đã hẹn giờ nhưng đèn <b>chưa biết giờ</b></td></tr>
-      <tr><td><span class="flash r">Đỏ</span> 2 lần</td><td>Đã <b>khoá</b> remote</td></tr>
+      <tr><td><span class="flash r">Đỏ</span> 2 lần (sau khi bấm nút hẹn giờ)</td><td>Đã tắt hẹn giờ vừa bấm</td></tr>
+      <tr><td><span class="flash y">Vàng</span> nhanh 3 lần</td><td>Đã hẹn giờ nhưng đèn <b>chưa biết giờ</b></td></tr>
+      <tr><td><span class="flash r">Đỏ</span> 2 lần (sau khi bấm <kbd>LOCK</kbd>)</td><td>Đã <b>khoá</b> remote</td></tr>
       <tr><td><span class="flash r">Đỏ</span> 1 lần dài</td><td><kbd>RESET</kbd>: ánh sáng đã về mặc định</td></tr>
     </table></div>
   </section>
@@ -330,7 +330,7 @@
       <tr><td><b>Mặc định 90%</b></td><td>Đưa cả 4 kênh về 90%, là ánh sáng trắng như lúc mới mua.</td></tr>
       <tr><td><b>Điều khiển nhiều đèn</b></td><td>Chỉnh một đèn, một nhóm hay tất cả các đèn. Xem <a href="#nhieu-den">mục 5</a>.</td></tr>
       <tr><td><b>Hẹn giờ</b></td><td>Tự bật/tắt theo giờ và theo thứ trong tuần. Xem <a href="#hen-gio">mục 6</a>.</td></tr>
-      <tr><td><b>Nhiệt độ / quạt</b></td><td>Xem nhiệt độ đèn và mức quạt. Chọn <b>Tự động</b> để quạt chạy theo độ sáng, hoặc <b>Chỉnh tay</b> để tự đặt mức từ 0 đến 100%.</td></tr>
+      <tr><td><b>Nhiệt độ / quạt</b></td><td>Xem nhiệt độ đèn và mức quạt. Kéo thanh để đổi tốc độ quạt, nên để 100%.</td></tr>
       <tr><td><b>Wi-Fi</b></td><td>Cho đèn vào Wi-Fi nhà để tự lấy giờ chuẩn. Xem <a href="#wifi">mục 7</a>.</td></tr>
     </table></div>
     <p>Khi đèn đang sáng, kéo thanh trượt là màu đổi ngay để bạn canh màu. Chỉ lúc bật hoặc tắt hẳn đèn mới chuyển dần. Màu chỉnh trên điện thoại <b>tự được lưu</b>, không cần bấm OK như với remote.</p>
@@ -446,13 +446,13 @@
       <p>Đứng gần đèn hơn. Càng ít tường chắn giữa điện thoại và đèn thì kết nối càng ổn định.</p></details>
 
     <details><summary>Hẹn giờ không chạy</summary>
-      <p>Thường là do đèn chưa biết giờ sau khi cúp điện. Khi đó bấm nút hẹn giờ trên remote sẽ thấy đèn nháy <span class="flash r">đỏ nhanh 3 lần</span>. Mở trang điều khiển và bấm Kết nối một lần, hoặc cài Wi-Fi để đèn tự lấy giờ. Xem <a href="#hen-gio">mục 6</a> và <a href="#wifi">mục 7</a>.</p></details>
+      <p>Thường là do đèn chưa biết giờ sau khi cúp điện. Khi đó bấm nút hẹn giờ trên remote sẽ thấy đèn nháy <span class="flash y">vàng nhanh 3 lần</span>. Mở trang điều khiển và bấm Kết nối một lần, hoặc cài Wi-Fi để đèn tự lấy giờ. Xem <a href="#hen-gio">mục 6</a> và <a href="#wifi">mục 7</a>.</p></details>
 
     <details><summary>Một đèn trong nhóm báo “Không phản hồi”</summary>
       <p>Kiểm tra đèn đó có điện không, rồi bấm nút làm mới ⟳. Nếu đèn ở xa hoặc cách nhiều tường, hãy liên hệ nơi bán để được cài chuyển tiếp.</p></details>
 
-    <details><summary>Quạt kêu hoặc chạy ngắt quãng</summary>
-      <p>Đây là hoạt động bình thường. Nếu quạt chạy liên tục mà bạn không chỉnh tay 100%, đèn đang nóng: kiểm tra xem đèn có bị che kín hoặc thiếu chỗ thoáng khí không.</p></details>
+    <details><summary>Quạt kêu</summary>
+      <p>Thường là do quạt đang đặt dưới 100%. Vào trang điều khiển, bấm <b>100%</b> ở mục quạt. Nếu bạn đã đặt thấp mà quạt vẫn tự chạy 100%, đèn đang nóng: kiểm tra xem đèn có bị che kín hoặc thiếu chỗ thoáng khí không.</p></details>
 
     <details><summary>Đèn tự sáng dần khi vừa có điện</summary>
       <p>Đây là hoạt động bình thường, được thiết kế để bảo vệ cá và tép.</p></details>
