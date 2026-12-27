@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FAN_OVERHEAT_C } from '../utils/fanUtils';
 
-const PRESETS = [20, 30, 50, 100];
+const PRESETS = [50, 70, 85, 100];
 
 interface FanControlProps {
   isConnected: boolean;
@@ -9,21 +9,19 @@ interface FanControlProps {
   supported: boolean;
   /** Số đèn đang chọn còn chạy firmware cũ, sẽ bỏ qua lệnh quạt */
   outdatedCount: number;
-  manual: boolean;
+  /** Đèn đang sáng; đèn tắt thì quạt nghỉ */
+  lightOn: boolean;
   fanDuty: number;
-  /** Mức quạt nếu để tự động, tính theo độ sáng hiện tại */
-  autoLevel: number;
   tempC?: number;
-  onSetFan: (value: 'auto' | number) => void;
+  onSetFan: (value: number) => void;
 }
 
 export function FanControl({
   isConnected,
   supported,
   outdatedCount,
-  manual,
+  lightOn,
   fanDuty,
-  autoLevel,
   tempC,
   onSetFan,
 }: FanControlProps) {
@@ -45,7 +43,7 @@ export function FanControl({
     []
   );
 
-  const send = (value: 'auto' | number) => {
+  const send = (value: number) => {
     cancelPending();
     onSetFan(value);
   };
@@ -64,62 +62,25 @@ export function FanControl({
   const level = draft ?? fanDuty;
   const overheat = enabled && tempC !== undefined && tempC >= FAN_OVERHEAT_C;
 
-  const modeClass = (active: boolean) =>
-    `px-3 py-2 rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
-      active
-        ? 'bg-cyan-600 text-white shadow-xs'
-        : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/[0.06]'
-    }`;
-
   return (
     <div className="mt-4 pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
-        <div
-          role="group"
-          aria-label="Chế độ quạt"
-          className={`grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.07] ${
-            enabled ? '' : 'opacity-50'
-          }`}
-        >
-          <button
-            type="button"
-            disabled={!enabled}
-            aria-pressed={enabled && !manual}
-            onClick={() => send('auto')}
-            className={modeClass(enabled && !manual)}
-          >
-            Tự động
-          </button>
-          <button
-            type="button"
-            disabled={!enabled}
-            aria-pressed={enabled && manual}
-            onClick={() => {
-              // Đang nghỉ (đèn tắt) thì bắt đầu ở 20%, tránh vô tình đặt quạt tắt hẳn
-              if (!manual) send(fanDuty || 20);
-            }}
-            className={modeClass(enabled && manual)}
-          >
-            Chỉnh tay
-          </button>
-        </div>
-
       {!isConnected && (
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Kết nối đèn để điều khiển quạt.</p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">Kết nối đèn để điều khiển quạt.</p>
       )}
       {isConnected && !supported && (
-        <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">
+        <p className="text-xs text-amber-600 dark:text-amber-400">
           Đèn đang chọn cần nạp firmware 1.2.0 trở lên để điều khiển quạt.
         </p>
       )}
 
-      {enabled && !manual && (
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-          Quạt chạy theo độ sáng: đèn đến 50% → quạt 20%, 51–80% → 30%, 81–100% → 50%. Đèn tắt thì quạt nghỉ.
+      {enabled && !lightOn && (
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Đèn đang tắt nên quạt nghỉ. Bật đèn để chỉnh tốc độ quạt.
         </p>
       )}
 
-      {enabled && manual && (
-        <div className="mt-4 space-y-3">
+      {enabled && lightOn && (
+        <div className="space-y-3">
           <div className="flex items-center gap-3">
             <input
               type="range"
@@ -127,7 +88,7 @@ export function FanControl({
               max={100}
               step={5}
               value={level}
-              aria-label="Mức quạt"
+              aria-label="Tốc độ quạt"
               aria-valuetext={`${level}%`}
               onChange={(e) => handleSlide(Number(e.target.value))}
               className="flex-1 h-2 accent-cyan-600 cursor-pointer"
@@ -153,11 +114,11 @@ export function FanControl({
             ))}
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Quạt giữ mức này cả khi đèn tắt hoặc mất điện rồi có lại.
+            Quạt chạy khi đèn sáng, nghỉ khi đèn tắt. Nên để 100%.
           </p>
-          {level < autoLevel && (
+          {level < 100 && (
             <p className="text-xs text-amber-600 dark:text-amber-400">
-              Thấp hơn mức tự động ({autoLevel}%), đèn có thể nóng hơn bình thường.
+              Dưới 100% quạt có thể kêu hoặc không quay, và đèn sẽ nóng hơn.
             </p>
           )}
         </div>
