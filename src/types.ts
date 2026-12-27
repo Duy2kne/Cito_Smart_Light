@@ -9,6 +9,7 @@ export interface LedState {
   gamma?: number; // 0 hoặc 1
   tempC?: number; // Nhiệt độ tản nhiệt (°C)
   fanDuty?: number; // Công suất quạt (0 - 100 %)
+  fanMode?: number; // 0 = tự động theo độ sáng, 1 = chỉnh tay (firmware cũ không gửi)
   tvalid?: number; // 0 = Chưa có giờ chuẩn, 1 = Đã có giờ chuẩn
   now?: string; // Giờ hiện tại của đèn, ví dụ "13:42:10" hoặc "--:--:--"
 }
@@ -118,6 +119,7 @@ export interface MeshLamp {
   tvalid: number;
   fw: number;
   fanDuty: number;
+  fanMode: number; // 0 = tự động, 1 = chỉnh tay
   ackAt?: number; // Date.now() lúc ack chuyển sang 1 (để ẩn dấu ✓ sau vài giây)
 }
 
