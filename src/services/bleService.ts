@@ -11,7 +11,7 @@ import {
   ControlTarget,
 } from '../types';
 import { sanitizeLampName, targetIncludesLamp } from '../utils/meshUtils';
-import { FAN_MIN_MESH_FW, autoFanLevel } from '../utils/fanUtils';
+import { FAN_MIN_MESH_FW, isLightOn } from '../utils/fanUtils';
 
 export const CITO_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 export const CITO_WRITE_CHAR_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
@@ -78,7 +78,7 @@ export class BleService {
     fade: 400,
     gamma: 1,
     tempC: 34,
-    fanDuty: 50,
+    fanDuty: 100,
     fanMode: 0,
     tvalid: 0,
     now: '--:--:--',
@@ -603,11 +603,11 @@ export class BleService {
   }
 
   /**
-   * Đặt quạt cho đích đang chọn: 'auto' = theo độ sáng đèn, số = chỉnh tay (%).
+   * Đặt tốc độ quạt (%) khi đèn sáng cho đích đang chọn. Đèn tắt thì quạt nghỉ.
    * Gửi riêng, không gộp với lệnh màu để không động tới màu đang cài.
    */
-  public setFan(value: 'auto' | number): void {
-    const cmd = value === 'auto' ? 'fan=auto' : `fan=${Math.max(0, Math.min(100, Math.round(value)))}`;
+  public setFan(value: number): void {
+    const cmd = `fan=${Math.max(0, Math.min(100, Math.round(value)))}`;
     const to = this.resolveTargetString();
 
     if (this.isMockMode) {
@@ -625,8 +625,8 @@ export class BleService {
       if (lamp.online !== 1 || lamp.fw < FAN_MIN_MESH_FW || !targetIncludesLamp(this.target, lamp)) return;
       this.meshLamps.set(id, {
         ...lamp,
-        fanMode: value === 'auto' ? 0 : 1,
-        fanDuty: value === 'auto' ? autoFanLevel(lamp) : Math.round(value),
+        fanMode: 1,
+        fanDuty: isLightOn(lamp) ? Math.round(value) : 0,
       });
       touched = true;
     });
@@ -1456,9 +1456,9 @@ export class BleService {
       const fan = params.get('fan');
       if (fan !== null) {
         next.fanMode = fan === 'auto' ? 0 : 1;
-        if (fan !== 'auto') next.fanDuty = Number(fan);
+        this.mockFanSet.set(id, fan === 'auto' ? 100 : Number(fan));
       }
-      if (next.fanMode === 0) next.fanDuty = autoFanLevel(next);
+      next.fanDuty = isLightOn(next) ? this.mockFanSet.get(id) ?? 100 : 0;
       this.meshLamps.set(id, next);
       if (lamp.isGateway === 1) {
         Object.assign(this.mockState, {
@@ -1550,6 +1550,9 @@ export class BleService {
     }, 120);
   }
 
+  /** Đèn ảo: tốc độ quạt đã đặt của từng đèn (không có = 100%) */
+  private mockFanSet = new Map<string, number>();
+
   private parseAndApplyMockCommand(cmd: string) {
     const params = new URLSearchParams(cmd);
     const updates: Partial<LedState> = {};
@@ -1563,7 +1566,7 @@ export class BleService {
     const fan = params.get('fan');
     if (fan !== null) {
       updates.fanMode = fan === 'auto' ? 0 : 1;
-      if (fan !== 'auto') updates.fanDuty = Number(fan);
+      this.mockFanSet.set(BleService.MOCK_GATEWAY_ID, fan === 'auto' ? 100 : Number(fan));
     }
     if (params.has('gamma')) updates.gamma = Number(params.get('gamma'));
     if (params.has('epoch')) {
@@ -1603,7 +1606,9 @@ export class BleService {
   }
 
   private emitMockStatus() {
-    if (!this.mockState.fanMode) this.mockState.fanDuty = autoFanLevel(this.mockState);
+    this.mockState.fanDuty = isLightOn(this.mockState)
+      ? this.mockFanSet.get(BleService.MOCK_GATEWAY_ID) ?? 100
+      : 0;
     const statusPayload = JSON.stringify(this.mockState);
     this.log('rx', `RX: ${statusPayload}`);
     if (this.onStatusCallback) {
