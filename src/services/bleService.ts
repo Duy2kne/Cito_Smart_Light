@@ -11,6 +11,7 @@ import {
   ControlTarget,
 } from '../types';
 import { sanitizeLampName, targetIncludesLamp } from '../utils/meshUtils';
+import { FAN_MIN_MESH_FW, autoFanLevel } from '../utils/fanUtils';
 
 export const CITO_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 export const CITO_WRITE_CHAR_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
@@ -77,7 +78,8 @@ export class BleService {
     fade: 400,
     gamma: 1,
     tempC: 34,
-    fanDuty: 15,
+    fanDuty: 50,
+    fanMode: 0,
     tvalid: 0,
     now: '--:--:--',
   };
@@ -600,6 +602,40 @@ export class BleService {
     }
   }
 
+  /**
+   * Đặt quạt cho đích đang chọn: 'auto' = theo độ sáng đèn, số = chỉnh tay (%).
+   * Gửi riêng, không gộp với lệnh màu để không động tới màu đang cài.
+   */
+  public setFan(value: 'auto' | number): void {
+    const cmd = value === 'auto' ? 'fan=auto' : `fan=${Math.max(0, Math.min(100, Math.round(value)))}`;
+    const to = this.resolveTargetString();
+
+    if (this.isMockMode) {
+      if (to !== null) this.meshWrite(`to=${to}&${cmd}`);
+      else {
+        this.log('tx', `TX: ${cmd}`);
+        this.parseAndApplyMockCommand(cmd);
+      }
+      return;
+    }
+
+    // Hiện ngay trên màn hình, đèn báo lại số thật sau
+    let touched = false;
+    this.meshLamps.forEach((lamp, id) => {
+      if (lamp.online !== 1 || lamp.fw < FAN_MIN_MESH_FW || !targetIncludesLamp(this.target, lamp)) return;
+      this.meshLamps.set(id, {
+        ...lamp,
+        fanMode: value === 'auto' ? 0 : 1,
+        fanDuty: value === 'auto' ? autoFanLevel(lamp) : Math.round(value),
+      });
+      touched = true;
+    });
+    if (touched) this.emitMesh();
+
+    if (to === null || !this.meshCharacteristic) this.queueWrite(this.writeCharacteristic, cmd);
+    else this.sendMeshTo(to, cmd);
+  }
+
   private changesToQuery(changes: Partial<LedState>): string {
     const parts: string[] = [];
     (['power', 'r', 'g', 'b', 'cw', 'bri', 'gamma'] as const).forEach((k) => {
@@ -726,6 +762,7 @@ export class BleService {
       tvalid: n(15),
       fw: n(16, 1),
       fanDuty: n(17),
+      fanMode: n(18),
     };
   }
 
@@ -1312,8 +1349,9 @@ export class BleService {
       isGateway: 0,
       hops: 0,
       tvalid: 1,
-      fw: 1,
+      fw: FAN_MIN_MESH_FW,
       fanDuty: 0,
+      fanMode: 0,
     };
     const lamps: MeshLamp[] = [
       { ...base, id: BleService.MOCK_GATEWAY_ID, name: 'Bể chính', group: 1, online: 1, power: 1, r: 90, g: 90, b: 90, cw: 90, bri: 100, isGateway: 1 },
@@ -1360,6 +1398,7 @@ export class BleService {
       bri: Math.round(s.bri),
       tempC: s.tempC ?? null,
       fanDuty: s.fanDuty ?? 0,
+      fanMode: s.fanMode ?? 0,
     });
   }
 
@@ -1414,6 +1453,12 @@ export class BleService {
       (['power', 'r', 'g', 'b', 'cw', 'bri'] as const).forEach((k) => {
         if (params.has(k)) next[k] = Math.round(Number(params.get(k)));
       });
+      const fan = params.get('fan');
+      if (fan !== null) {
+        next.fanMode = fan === 'auto' ? 0 : 1;
+        if (fan !== 'auto') next.fanDuty = Number(fan);
+      }
+      if (next.fanMode === 0) next.fanDuty = autoFanLevel(next);
       this.meshLamps.set(id, next);
       if (lamp.isGateway === 1) {
         Object.assign(this.mockState, {
@@ -1423,6 +1468,8 @@ export class BleService {
           b: next.b,
           cw: next.cw,
           bri: next.bri,
+          fanMode: next.fanMode,
+          fanDuty: next.fanDuty,
         });
         this.emitMockStatus();
       }
@@ -1513,6 +1560,11 @@ export class BleService {
     if (params.has('b')) updates.b = Math.round(Number(params.get('b')));
     if (params.has('cw')) updates.cw = Math.round(Number(params.get('cw')));
     if (params.has('bri')) updates.bri = Math.round(Number(params.get('bri')));
+    const fan = params.get('fan');
+    if (fan !== null) {
+      updates.fanMode = fan === 'auto' ? 0 : 1;
+      if (fan !== 'auto') updates.fanDuty = Number(fan);
+    }
     if (params.has('gamma')) updates.gamma = Number(params.get('gamma'));
     if (params.has('epoch')) {
       const epoch = Number(params.get('epoch'));
@@ -1541,23 +1593,17 @@ export class BleService {
       const currentTemp = this.mockState.tempC ?? 32;
       const newTemp = Math.round(currentTemp + (targetTemp - currentTemp) * 0.2 + (Math.random() * 0.4 - 0.2));
 
-      let fanDuty = 0;
-      if (newTemp > 40) {
-        fanDuty = Math.min(100, Math.round(((newTemp - 40) / 20) * 100));
-      }
-
       this.mockState.tempC = newTemp;
-      this.mockState.fanDuty = fanDuty;
     } else {
       const currentTemp = this.mockState.tempC ?? 32;
       this.mockState.tempC = Math.max(26, Math.round(currentTemp - 1));
-      this.mockState.fanDuty = 0;
     }
 
     this.emitMockStatus();
   }
 
   private emitMockStatus() {
+    if (!this.mockState.fanMode) this.mockState.fanDuty = autoFanLevel(this.mockState);
     const statusPayload = JSON.stringify(this.mockState);
     this.log('rx', `RX: ${statusPayload}`);
     if (this.onStatusCallback) {
