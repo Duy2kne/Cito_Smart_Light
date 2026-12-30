@@ -78,9 +78,14 @@ export function rssiLevel(rssi: number): 0 | 1 | 2 | 3 {
 }
 
 // ------------------------------------------
-// Tên nhóm - firmware chỉ biết số nhóm, tên lưu trong trình duyệt
+// Tên nhóm - lưu trong đèn (firmware mesh >= 3) kèm bản sao trong trình duyệt.
+// Mỗi tên có mốc thời gian đặt tên; hai bên khác nhau thì bản mới hơn thắng.
 // ------------------------------------------
 const GROUP_NAMES_KEY = 'cito.groupNames';
+const GROUP_VERS_KEY = 'cito.groupNameVers';
+
+/** Firmware mesh từ phiên bản này trở lên mới lưu được tên nhóm */
+export const GROUP_NAME_MIN_MESH_FW = 3;
 
 export type GroupNames = Record<number, string>;
 
@@ -100,6 +105,25 @@ export function saveGroupNames(names: GroupNames): void {
     localStorage.setItem(GROUP_NAMES_KEY, JSON.stringify(names));
   } catch {
     // Trình duyệt chặn lưu trữ - bỏ qua, tên nhóm chỉ mất khi tải lại trang
+  }
+}
+
+export type GroupVers = Record<number, number>;
+
+export function loadGroupVers(): GroupVers {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(GROUP_VERS_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? (parsed as GroupVers) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveGroupVers(vers: GroupVers): void {
+  try {
+    localStorage.setItem(GROUP_VERS_KEY, JSON.stringify(vers));
+  } catch {
+    // như saveGroupNames
   }
 }
 
