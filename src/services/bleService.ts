@@ -10,7 +10,7 @@ import {
   MeshAck,
   ControlTarget,
 } from '../types';
-import { sanitizeLampName, targetIncludesLamp } from '../utils/meshUtils';
+import { GROUP_NAME_MIN_MESH_FW, sanitizeLampName, targetIncludesLamp } from '../utils/meshUtils';
 import { FAN_MIN_MESH_FW, isLightOn } from '../utils/fanUtils';
 
 export const CITO_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -31,6 +31,7 @@ type ConnectionCallback = (status: ConnectionStatus, errorMsg?: string) => void;
 type LogCallback = (log: BleLogEntry) => void;
 type ScheduleCallback = (data: ScheduleData) => void;
 type WifiCallback = (status: WifiStatus) => void;
+type GroupNameCallback = (group: number, name: string, ver: number) => void;
 type MeshCallback = (supported: boolean, info: MeshInfo | null, lamps: MeshLamp[]) => void;
 
 export class BleService {
@@ -48,6 +49,7 @@ export class BleService {
   private onScheduleCallback: ScheduleCallback | null = null;
   private onWifiCallback: WifiCallback | null = null;
   private onMeshCallback: MeshCallback | null = null;
+  private onGroupNameCallback: GroupNameCallback | null = null;
 
   // --- Nhiều đèn (MESH) ---
   public meshSupported: boolean = false;
@@ -135,6 +137,11 @@ export class BleService {
 
   public setMeshCallback(onMesh: MeshCallback) {
     this.onMeshCallback = onMesh;
+  }
+
+  /** Đèn báo tên nhóm nó đang giữ (ver = 0: chưa đặt) */
+  public setGroupNameCallback(cb: GroupNameCallback) {
+    this.onGroupNameCallback = cb;
   }
 
   public isBluetoothSupported(): boolean {
@@ -311,8 +318,9 @@ export class BleService {
       this.log('info', 'Kết nối thành công với Cito Smart Light!');
 
       if (this.meshSupported) {
-        setTimeout(() => {
-          this.readMeshList();
+        setTimeout(async () => {
+          await this.readMeshList();
+          if (this.storesGroupNames()) this.meshWrite('op=names', true);
         }, 700);
         if (this.meshPollTimer) clearInterval(this.meshPollTimer);
         this.meshPollTimer = window.setInterval(() => {
@@ -890,6 +898,10 @@ export class BleService {
       this.meshRxBuffer = this.meshRxBuffer.substring(end + 1);
       try {
         const parsed = JSON.parse(jsonStr);
+        if (Array.isArray(parsed.gn)) {
+          this.onGroupNameCallback?.(Number(parsed.gn[0]), String(parsed.gn[1] ?? ''), Number(parsed.gn[2]) || 0);
+          continue;
+        }
         const lamp = this.parseMeshLamp(parsed.lamp);
         if (lamp) {
           this.log('rx', `RX Mesh: ${jsonStr}`);
@@ -939,6 +951,16 @@ export class BleService {
     const g = Math.max(0, Math.min(8, Math.round(group)));
     this.meshWrite(`to=${id}&op=cfg&grp=${g}`);
     this.patchLamp(id, { group: g });
+  }
+
+  private storesGroupNames(): boolean {
+    return !this.isMockMode && (this.meshInfo?.v ?? 0) >= GROUP_NAME_MIN_MESH_FW;
+  }
+
+  /** Lưu tên nhóm vào mọi đèn. Firmware cũ không lưu được -> chỉ còn bản trên điện thoại. */
+  public meshSetGroupName(group: number, name: string, ver: number) {
+    if (!this.storesGroupNames()) return;
+    this.meshWrite(`to=all&op=cfg&gn=${group}&gv=${ver}&gname=${sanitizeLampName(name)}`);
   }
 
   public meshIdentify(id: string) {
@@ -1361,14 +1383,14 @@ export class BleService {
     ];
     this.meshLamps = new Map(lamps.map((l) => [l.id, l]));
     this.meshInfo = {
-      v: 1,
+      v: 3,
       self: BleService.MOCK_GATEWAY_ID,
       name: 'Bể chính',
       grp: 1,
       net: 1,
       ch: 1,
       relay: 0,
-      irf: 0,
+      irf: 1,
       mode: 'AP',
       total: lamps.length,
       online: lamps.filter((l) => l.online === 1).length,
