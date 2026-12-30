@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, Settings2, Zap, Save, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
 import { MeshInfo, MeshLamp } from '../types';
 import {
+  GROUP_NAME_MIN_MESH_FW,
   GroupNames,
   MESH_GROUP_MAX,
   MESH_NAME_MAX_BYTES,
@@ -57,7 +58,7 @@ export function LampManagerModal({
 }: LampManagerModalProps) {
   const [name, setName] = useState('');
   const [group, setGroup] = useState(0);
-  const [names, setNames] = useState<GroupNames>({});
+  const [nameEdits, setNameEdits] = useState<GroupNames>({}); // chỉ các nhóm vừa sửa tên
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [net, setNet] = useState('1');
 
@@ -67,7 +68,7 @@ export function LampManagerModal({
     if (!lamp) return;
     setName(lamp.name);
     setGroup(lamp.group);
-    setNames({ ...groupNames });
+    setNameEdits({});
     setNet(String(info?.net ?? 1));
     setShowAdvanced(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,12 +78,12 @@ export function LampManagerModal({
 
   const cleanName = sanitizeLampName(name);
   const bytesLeft = MESH_NAME_MAX_BYTES - utf8Length(cleanName);
-  const dirty = cleanName !== lamp.name || group !== lamp.group;
+  const names: GroupNames = { ...groupNames, ...nameEdits };
 
   const handleSave = () => {
     if (cleanName !== lamp.name) onRename(lamp.id, cleanName);
     if (group !== lamp.group) onSetGroup(lamp.id, group);
-    onSaveGroupNames(names);
+    onSaveGroupNames(nameEdits);
     onClose();
   };
 
@@ -151,6 +152,39 @@ export function LampManagerModal({
                 </button>
               ))}
             </div>
+            {group > 0 && (
+              <div className="p-3 space-y-3 rounded-2xl glass-card">
+                <div className="space-y-1.5">
+                  <label htmlFor="group-name" className="block text-xs font-semibold">
+                    Đổi tên nhóm {group}
+                  </label>
+                  <input
+                    id="group-name"
+                    value={names[group] ?? ''}
+                    onChange={(e) => {
+                      const v = sanitizeLampName(e.target.value);
+                      setNameEdits((prev) => ({ ...prev, [group]: v }));
+                    }}
+                    placeholder="Ví dụ: Hồ phòng khách"
+                    className="w-full px-3 py-2 rounded-xl glass-input text-sm outline-none"
+                  />
+                  <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                    {(info?.v ?? 0) >= GROUP_NAME_MIN_MESH_FW
+                      ? 'Tên lưu trong đèn, điện thoại nào kết nối cũng thấy.'
+                      : 'Đèn dùng firmware cũ nên tên chỉ lưu trên điện thoại này.'}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold">Cả nhóm chạy theo remote</p>
+                    <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                      Bấm remote vào một đèn thì các đèn cùng nhóm đổi theo (áp dụng cho mọi nhóm)
+                    </p>
+                  </div>
+                  <Toggle checked={info?.irf === 1} onChange={(v) => onSetAreaOption('irf', v ? 1 : 0)} />
+                </div>
+              </div>
+            )}
           </div>
 
           <button
@@ -161,24 +195,6 @@ export function LampManagerModal({
             <Zap className="w-4 h-4 text-amber-500" />
             Nháy nhẹ 3 lần để nhận diện đèn này
           </button>
-
-          {/* Tên nhóm (lưu trong trình duyệt) */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300">
-              Tên nhóm <span className="font-normal text-zinc-400">(lưu trên điện thoại này)</span>
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {Array.from({ length: MESH_GROUP_MAX }, (_, i) => i + 1).map((g) => (
-                <input
-                  key={g}
-                  value={names[g] ?? ''}
-                  onChange={(e) => setNames((prev) => ({ ...prev, [g]: e.target.value.slice(0, 24) }))}
-                  placeholder={`Nhóm ${g}`}
-                  className="w-full px-3 py-1.5 rounded-lg glass-input text-xs outline-none"
-                />
-              ))}
-            </div>
-          </div>
 
           {/* Nâng cao - áp dụng cho cả khu */}
           <div className="rounded-2xl glass-card">
@@ -199,15 +215,6 @@ export function LampManagerModal({
                     </p>
                   </div>
                   <Toggle checked={info?.relay === 1} onChange={(v) => onSetAreaOption('relay', v ? 1 : 0)} />
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold">Cả nhóm chạy theo remote</p>
-                    <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                      Bấm remote hồng ngoại vào một đèn thì các đèn cùng nhóm đổi theo
-                    </p>
-                  </div>
-                  <Toggle checked={info?.irf === 1} onChange={(v) => onSetAreaOption('irf', v ? 1 : 0)} />
                 </div>
                 <div className="space-y-2">
                   <p className="text-xs font-semibold">Mã mạng khu vực (1–255)</p>
@@ -248,7 +255,7 @@ export function LampManagerModal({
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-md shadow-cyan-500/25 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
-              {dirty ? 'Lưu' : 'Lưu tên nhóm'}
+              Lưu
             </button>
           </div>
         </div>
