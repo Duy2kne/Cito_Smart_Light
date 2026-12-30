@@ -181,6 +181,14 @@ export function LampGroupPanel({
       <div className="mt-3 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
         Đang điều khiển: <span className="font-bold text-cyan-600 dark:text-cyan-400">{targetText()}</span>
         {target.kind !== 'self' && ` (${controlled} đèn trực tuyến)`}
+        {target.kind === 'group' && lamps.some((l) => l.group === target.group) && (
+          <button
+            onClick={() => onManageLamp(lamps.find((l) => l.group === target.group)!.id)}
+            className="ml-2 underline font-semibold cursor-pointer text-cyan-600 dark:text-cyan-400"
+          >
+            Đổi tên nhóm
+          </button>
+        )}
       </div>
 
       {/* Danh sách đèn */}
