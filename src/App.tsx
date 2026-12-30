@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import {
   LedState,
   ConnectionStatus,
@@ -35,6 +35,9 @@ import {
   GroupNames,
   loadGroupNames,
   saveGroupNames,
+  loadGroupVers,
+  saveGroupVers,
+  sanitizeLampName,
   targetIncludesGateway,
   targetIncludesLamp,
   usedGroups,
@@ -71,6 +74,8 @@ export default function App() {
   const [meshLamps, setMeshLamps] = useState<MeshLamp[]>([]);
   const [target, setTarget] = useState<ControlTarget>({ kind: 'self' });
   const [groupNames, setGroupNames] = useState<GroupNames>(() => loadGroupNames());
+  // Bản mới nhất cho các hàm gọi từ BLE (không bị giữ giá trị của lần vẽ cũ)
+  const groupStore = useRef({ names: groupNames, vers: loadGroupVers() });
   const [manageLampId, setManageLampId] = useState<string | null>(null);
 
   // Đèn ảo để thử giao diện không cần phần cứng: ?mock=1 (firmware mới), ?mock=old (firmware cũ)
@@ -78,6 +83,21 @@ export default function App() {
     const mock = new URLSearchParams(window.location.search).get('mock');
     if (mock) bleService.enableMockMode(true, mock === 'old');
   }, []);
+
+  // Tên đặt từ bản web cũ chưa có mốc thời gian -> coi như cũ nhất (1)
+  const groupVer = (group: number) =>
+    groupStore.current.vers[group] ?? (groupStore.current.names[group] ? 1 : 0);
+
+  const storeGroupName = (group: number, name: string, ver: number) => {
+    const names = { ...groupStore.current.names };
+    if (name) names[group] = name;
+    else delete names[group];
+    const vers = { ...groupStore.current.vers, [group]: ver };
+    groupStore.current = { names, vers };
+    setGroupNames(names);
+    saveGroupNames(names);
+    saveGroupVers(vers);
+  };
 
   // Thiết lập các hàm lắng nghe từ BLE Service
   useEffect(() => {
@@ -117,6 +137,16 @@ export default function App() {
       setMeshInfo(info);
       setMeshLamps(lamps);
       if (!supported) setTarget({ kind: 'self' });
+    });
+    // Đồng bộ tên nhóm điện thoại <-> đèn: bản mới hơn thắng
+    bleService.setGroupNameCallback((group, name, ver) => {
+      const { names } = groupStore.current;
+      const mine = groupVer(group);
+      if (ver > 0 && ver >= mine) {
+        if (ver !== mine || (names[group] ?? '') !== name) storeGroupName(group, name, ver);
+      } else if (mine > ver) {
+        bleService.meshSetGroupName(group, names[group] ?? '', mine);
+      }
     });
   }, []);
 
@@ -176,14 +206,23 @@ export default function App() {
     setTarget(next);
   };
 
-  const handleSaveGroupNames = (names: GroupNames) => {
-    const cleaned: GroupNames = {};
-    Object.entries(names).forEach(([k, v]) => {
-      const t = (v || '').trim();
-      if (t) cleaned[Number(k)] = t;
+  // edits: chỉ các nhóm vừa sửa tên (tên trống = trở về "Nhóm N")
+  const handleSaveGroupNames = (edits: GroupNames) => {
+    Object.entries(edits).forEach(([k, v]) => {
+      const group = Number(k);
+      const name = sanitizeLampName((v || '').trim());
+      if (name === (groupStore.current.names[group] ?? '')) return;
+      const ver = Math.max(Math.floor(Date.now() / 1000), groupVer(group) + 1);
+      storeGroupName(group, name, ver);
+      bleService.meshSetGroupName(group, name, ver);
     });
-    setGroupNames(cleaned);
-    saveGroupNames(cleaned);
+  };
+
+  const handleSetGroup = (id: string, group: number) => {
+    bleService.meshSetGroup(id, group);
+    // Đèn mới vào nhóm có thể chưa có tên nhóm (lúc đặt tên nó đang tắt)
+    const name = groupStore.current.names[group];
+    if (name) bleService.meshSetGroupName(group, name, groupVer(group));
   };
 
   // Xử lý thay đổi Bật/Tắt nguồn (0 hoặc 1)
@@ -467,7 +506,7 @@ export default function App() {
         groupNames={groupNames}
         onClose={() => setManageLampId(null)}
         onRename={(id, name) => bleService.meshRename(id, name)}
-        onSetGroup={(id, group) => bleService.meshSetGroup(id, group)}
+        onSetGroup={handleSetGroup}
         onIdentify={(id) => bleService.meshIdentify(id)}
         onSaveGroupNames={handleSaveGroupNames}
         onSetAreaOption={(key, value) => bleService.meshSetAreaOption(key, value)}
