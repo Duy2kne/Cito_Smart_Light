@@ -206,8 +206,8 @@ export function ChannelSliders({
     applyValue(channel, next);
   };
 
-  // --- Nút -/+ (bản gọn): bấm = 5% (giống remote), GIỮ = chạy liên tục ---
-  const STEP = 5;
+  // --- Nút -/+ (bản gọn): bấm = 1%, GIỮ = chạy liên tục ---
+  const STEP = 1;
   // Giữ nút: luôn gọi hàm của lần vẽ mới nhất
   const applyRef = useRef(applyValue);
   applyRef.current = applyValue;
