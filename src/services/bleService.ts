@@ -25,6 +25,10 @@ export const CITO_DEVICE_NAME = 'CitoLedSmart';
 // Firmware giới hạn mỗi lệnh ESP-NOW ~235 byte
 const MESH_MAX_CMD_BYTES = 230;
 const MESH_POLL_MS = 15000;
+// Đọc lại trạng thái đèn định kỳ, phòng khi lỡ gói NOTIFY lúc bấm remote
+const STATUS_POLL_MS = 2000;
+// Vừa chỉnh trên web thì chưa đọc lại, để thanh trượt không giật về giá trị cũ
+const STATUS_HOLD_MS = 1500;
 
 type StatusCallback = (state: Partial<LedState>) => void;
 type ConnectionCallback = (status: ConnectionStatus, errorMsg?: string) => void;
@@ -63,7 +67,9 @@ export class BleService {
 
   private rxBuffer: string = '';
   private writeQueue: Promise<void> = Promise.resolve();
-  private lastSentState: Partial<LedState> = {};
+  private statusPollTimer: number | null = null;
+  private statusReading: boolean = false;
+  private lastUserChangeAt: number = 0;
   private pendingChanges: Partial<LedState> = {};
   private debounceTimer: number | null = null;
   private wifiPollTimer: number | null = null;
@@ -316,6 +322,7 @@ export class BleService {
 
       this.onConnectionCallback?.('connected');
       this.log('info', 'Kết nối thành công với Cito Smart Light!');
+      this.startStatusSync();
 
       if (this.meshSupported) {
         setTimeout(async () => {
@@ -420,7 +427,7 @@ export class BleService {
     this.schedCharacteristic = null;
     this.wifiCharacteristic = null;
     this.rxBuffer = '';
-    this.lastSentState = {};
+    this.stopStatusSync();
     this.pendingChanges = {};
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
@@ -455,6 +462,11 @@ export class BleService {
 
     const decoder = new TextDecoder('utf-8');
     const chunk = decoder.decode(value);
+    // readValue() cũng phát sự kiện này; readStatus() tự xử lý kết quả của nó
+    if (this.statusReading) return;
+    // Gói mới bắt đầu -> bỏ phần dở của gói trước (bị cụt / mất), không thì
+    // dấu ngoặc lệch mãi và mọi gói sau đều không đọc được
+    if (chunk.startsWith('{"')) this.rxBuffer = '';
     this.rxBuffer += chunk;
 
     this.processRxBuffer();
@@ -492,18 +504,7 @@ export class BleService {
       try {
         const parsed = JSON.parse(jsonStr);
         this.log('rx', `RX Trạng thái: ${jsonStr}`);
-        if (this.onStatusCallback) {
-          this.onStatusCallback(parsed);
-        }
-
-        // Tự động phát hiện khi đèn báo chưa có giờ chuẩn (tvalid === 0 hoặc now === '--:--:--')
-        if (parsed && (parsed.tvalid === 0 || parsed.now === '--:--:--')) {
-          const nowMs = Date.now();
-          if (nowMs - this.lastTimeSyncAttempt > 12000) {
-            this.log('info', 'Phát hiện đèn chưa có giờ chuẩn (tvalid: 0). Tự động gửi gói epoch & tz từ điện thoại...');
-            this.syncDeviceTime(true);
-          }
-        }
+        this.applyStatus(parsed);
       } catch {
         this.log('error', `Không thể giải mã gói tin JSON: ${jsonStr}`);
       }
@@ -514,10 +515,52 @@ export class BleService {
     }
   }
 
+  private applyStatus(parsed: Partial<LedState>) {
+    this.onStatusCallback?.(parsed);
+
+    // Tự động phát hiện khi đèn báo chưa có giờ chuẩn (tvalid === 0 hoặc now === '--:--:--')
+    if (parsed.tvalid === 0 || parsed.now === '--:--:--') {
+      if (Date.now() - this.lastTimeSyncAttempt > 12000) {
+        this.log('info', 'Phát hiện đèn chưa có giờ chuẩn (tvalid: 0). Tự động gửi gói epoch & tz từ điện thoại...');
+        this.syncDeviceTime(true);
+      }
+    }
+  }
+
+  // ---- Đồng bộ khi đèn đổi từ nơi khác (remote, hẹn giờ) ----
+  // NOTIFY báo gần như tức thì; đọc lại định kỳ để không bao giờ lệch lâu.
+  private startStatusSync() {
+    this.stopStatusSync();
+    if (!this.notifyCharacteristic?.properties.read) return;
+    this.readStatus();
+    this.statusPollTimer = window.setInterval(this.readStatus, STATUS_POLL_MS);
+    document.addEventListener('visibilitychange', this.readStatus);
+  }
+
+  private stopStatusSync() {
+    if (this.statusPollTimer) clearInterval(this.statusPollTimer);
+    this.statusPollTimer = null;
+    document.removeEventListener('visibilitychange', this.readStatus);
+  }
+
+  private readStatus = async () => {
+    const ch = this.notifyCharacteristic;
+    const userBusy = () => Date.now() - this.lastUserChangeAt < STATUS_HOLD_MS;
+    if (!ch || this.statusReading || document.hidden || userBusy()) return;
+    const text = await this.queueRead(ch, (reading) => (this.statusReading = reading));
+    if (text === null || ch !== this.notifyCharacteristic || userBusy()) return;
+    try {
+      this.applyStatus(JSON.parse(text));
+    } catch {
+      this.log('error', `Không thể giải mã trạng thái đèn: ${text}`);
+    }
+  };
+
   /**
    * Gửi các thay đổi kênh màu / độ sáng (số nguyên) qua BLE GATT Write
    */
   public sendChanges(changes: Partial<LedState>, immediate = false): void {
+    this.lastUserChangeAt = Date.now();
     // Cập nhật ngay danh sách đèn trên màn hình (không chờ đèn báo lại)
     this.applyOptimisticToTargets(changes);
 
@@ -530,16 +573,10 @@ export class BleService {
       return;
     }
 
-    let hasActualDiff = false;
+    // Luôn gửi, kể cả khi trùng lần gửi trước: remote có thể đã đổi đèn từ lúc đó
     for (const [key, val] of Object.entries(changes)) {
-      const k = key as keyof LedState;
-      if (val !== undefined && (this.lastSentState[k] === undefined || this.lastSentState[k] !== val)) {
-        (this.pendingChanges as any)[k] = val;
-        hasActualDiff = true;
-      }
+      if (val !== undefined) (this.pendingChanges as any)[key] = val;
     }
-
-    if (!hasActualDiff && !immediate) return;
 
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
@@ -565,36 +602,29 @@ export class BleService {
 
     if (deltaToSend.power !== undefined) {
       parts.push(`power=${deltaToSend.power}`);
-      this.lastSentState.power = deltaToSend.power;
     }
     if (deltaToSend.r !== undefined) {
       const intVal = Math.round(deltaToSend.r);
       parts.push(`r=${intVal}`);
-      this.lastSentState.r = intVal;
     }
     if (deltaToSend.g !== undefined) {
       const intVal = Math.round(deltaToSend.g);
       parts.push(`g=${intVal}`);
-      this.lastSentState.g = intVal;
     }
     if (deltaToSend.b !== undefined) {
       const intVal = Math.round(deltaToSend.b);
       parts.push(`b=${intVal}`);
-      this.lastSentState.b = intVal;
     }
     if (deltaToSend.cw !== undefined) {
       const intVal = Math.round(deltaToSend.cw);
       parts.push(`cw=${intVal}`);
-      this.lastSentState.cw = intVal;
     }
     if (deltaToSend.bri !== undefined) {
       const intVal = Math.round(deltaToSend.bri);
       parts.push(`bri=${intVal}`);
-      this.lastSentState.bri = intVal;
     }
     if (deltaToSend.gamma !== undefined) {
       parts.push(`gamma=${deltaToSend.gamma}`);
-      this.lastSentState.gamma = deltaToSend.gamma;
     }
 
     if (parts.length === 0) return;
@@ -662,9 +692,7 @@ export class BleService {
   }
 
   /**
-   * Đổi đích điều khiển. Gửi nốt thay đổi đang chờ cho đích cũ, rồi xoá
-   * lastSentState - nếu không, giá trị trùng lần gửi trước (cho đích khác)
-   * sẽ bị bỏ qua, không gửi tới đích mới.
+   * Đổi đích điều khiển. Gửi nốt thay đổi đang chờ cho đích cũ trước.
    */
   public setTarget(target: ControlTarget) {
     if (this.debounceTimer) {
@@ -673,7 +701,6 @@ export class BleService {
       if (!this.isMockMode) this.flushPendingWrites();
     }
     this.pendingChanges = {};
-    this.lastSentState = {};
     this.target = target;
   }
 
@@ -866,7 +893,9 @@ export class BleService {
   private handleMeshNotification = (event: Event) => {
     const target = event.target as BluetoothRemoteGATTCharacteristic;
     if (!target.value) return;
-    this.meshRxBuffer += new TextDecoder('utf-8').decode(target.value);
+    const chunk = new TextDecoder('utf-8').decode(target.value);
+    if (chunk.startsWith('{"')) this.meshRxBuffer = ''; // bỏ gói trước bị cụt
+    this.meshRxBuffer += chunk;
 
     // Tách từng object JSON hoàn chỉnh (buffer riêng, không lẫn với TX)
     for (;;) {
@@ -1086,10 +1115,18 @@ export class BleService {
   }
 
   // Đọc characteristic qua CÙNG hàng đợi với lệnh ghi (tránh "GATT operation already in progress")
-  private queueRead(char: BluetoothRemoteGATTCharacteristic): Promise<string | null> {
+  private queueRead(
+    char: BluetoothRemoteGATTCharacteristic,
+    onReading?: (reading: boolean) => void
+  ): Promise<string | null> {
     const result = this.writeQueue.then(async () => {
-      const value = await char.readValue();
-      return new TextDecoder('utf-8').decode(value);
+      onReading?.(true);
+      try {
+        const value = await char.readValue();
+        return new TextDecoder('utf-8').decode(value);
+      } finally {
+        onReading?.(false);
+      }
     });
     this.writeQueue = result.then(
       () => undefined,
@@ -1342,10 +1379,6 @@ export class BleService {
       const st = await this.readWifiStatus();
       this.watchWifiUntilSettled(st);
     }, 1500);
-  }
-
-  public setLastKnownState(state: LedState) {
-    this.lastSentState = { ...state };
   }
 
   // ==========================================
