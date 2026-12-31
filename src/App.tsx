@@ -20,6 +20,7 @@ import { useTheme } from './hooks/useTheme';
 import { Navbar } from './components/Navbar';
 import { FixtureVisualizer } from './components/FixtureVisualizer';
 import { ChannelSliders } from './components/ChannelSliders';
+import { LightModePicker } from './components/LightModePicker';
 import { ScheduleManager } from './components/ScheduleManager';
 import { WifiConfigManager } from './components/WifiConfigManager';
 import { FirmwarePortalPanel } from './components/FirmwarePortalPanel';
@@ -42,6 +43,7 @@ import {
   targetIncludesLamp,
   usedGroups,
 } from './utils/meshUtils';
+import { LightMix } from './utils/lightModes';
 import { FAN_MIN_MESH_FW, isLightOn } from './utils/fanUtils';
 
 export default function App() {
@@ -291,6 +293,15 @@ export default function App() {
     bleService.sendChanges({ r: rVal, g: gVal, b: bVal, cw: cwVal, power: 1 }, true);
   };
 
+  // Mức sáng 50/80/100% + chế độ màu, giống phím trên remote: bật đèn và đưa độ
+  // sáng tổng về 100%, nếu không thì mức trong bảng bị nhân thêm hệ số mờ
+  const handleSelectLightMode = (mix: LightMix) => {
+    triggerHaptic();
+    const changes: Partial<LedState> = { ...mix, bri: 100, power: 1 };
+    patchView(changes);
+    bleService.sendChanges(changes, true);
+  };
+
   // Xử lý Lập lịch hẹn giờ bật/tắt (SCHED characteristic)
   const handleToggleScheduleMaster = (enabled: boolean) => {
     triggerHaptic();
@@ -406,6 +417,7 @@ export default function App() {
           fanDuty={view.fanDuty}
           onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
         >
+          <div className="space-y-2">
           {/* Điều Chỉnh Màu Sắc Đèn R, G, B, CW - gom chung khung với mô phỏng đèn */}
           <ChannelSliders
             embedded
@@ -420,6 +432,18 @@ export default function App() {
             onScaleChannels={handleScaleChannels}
             onTogglePower={() => handlePowerChange(view.power === 1 ? 0 : 1)}
           />
+
+          {/* Mức sáng 50/80/100% & 5 chế độ màu như trên remote */}
+          <LightModePicker
+            r={view.r}
+            g={view.g}
+            b={view.b}
+            cw={view.cw}
+            bri={view.bri}
+            power={view.power}
+            onSelect={handleSelectLightMode}
+          />
+          </div>
         </FixtureVisualizer>
 
         {/* Quản Lý Lập Lịch Hẹn Giờ Bật/Tắt Tự Động (Thêm Mốc ON / OFF linh hoạt) */}
